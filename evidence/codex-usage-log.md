@@ -1,0 +1,45 @@
+# Codex usage log
+
+Record each work session here. Preserve the actual prompt or an explicitly labeled excerpt. Record the model shown by the session, reasoning effort, selection rationale, actions, observed outcomes and approvals. Use “unknown” when the session does not expose a value. Keep sensitive content out of the log.
+
+## December 3, 2026 · Stage 1 initial request
+
+- **Actual prompt excerpts** — “For now, execute only the Understand stage.” “Do not implement the application yet.” The user requested a Mac audit, Stage 1 requirements, a risk register, agent instructions and an evidence template.
+- **Model and effort** — GPT-6 family reported by the session. Exact variant and reasoning effort unknown. Used the configured session model without an override. The reason the session selected that configuration is unknown.
+- **Outcome** — Inspected the Mac and authored the initial Stage 1 brief, agent instructions and evidence template. No application tests, builds or deployments ran.
+- **Decisions** — Proposed deterministic reconciliation, versioned issuer rules and explicit uncertainty statuses.
+- **Evidence** — [Initial session record](../docs/evidence/2026-12-03-understand.md).
+
+## December 3, 2026 · Stage 1 follow-up
+
+- **Actual prompt excerpts** — “Initially, focus on the Flipkart Axis Bank credit card.” “Use synthetic financial data only. Never invent credit card cashback rules or evidence.” “Do not start application development yet. Wait for my approval before proceeding to the next stage.”
+- **Model and effort** — GPT-6 family reported by the session. Exact variant and reasoning effort unknown. Used the configured session model without an override. The reason for that configuration is unknown.
+- **Outcome** — Rechecked Mac tools including Python, documented the first issuer scope and source-verification requirement, added README and Git ignore rules, and created this log. No issuer rules were encoded. No application tests, builds or deployments ran.
+- **Decisions** — Prioritize one text-PDF layout and documented CSV and Excel schemas, use official issuer sources for effective-dated terms, and retain the prior evidence template. The working directory has no Git repository.
+- **Evidence** — [Stage 1 brief and environment findings](../docs/01-understand.md). Next-stage approval pending.
+
+## December 3, 2026 · Stage 1 verification
+
+- **Actual prompt excerpts** — “Execute Stage 1: Understand.” “Create evidence/screenshots folder.” “Verify all generated files.” “Do not start application development yet.”
+- **Model and effort** — GPT-6 family reported by the session. Exact variant and reasoning effort unknown. Used the configured session model without an override. The reason for that configuration is unknown.
+- **Outcome** — Confirmed the workspace path, checked local tool versions and confirmed Git reported no repository. Preserved the existing screenshots folder and added a placeholder so a future Git checkout can recreate it.
+- **Decisions** — Keep local screenshots ignored and preserve existing evidence. Stage 2 approval is pending.
+
+## December 3, 2026 · Stage 1 approval and final verification
+
+- **Actual prompt excerpts** — “I approve the Stage 1 Understand deliverables, subject to the following final verification.” “Do not install additional software or start application development without my approval.”
+- **Model and effort** — GPT-6 family reported by the session. Exact variant and reasoning effort unknown. Used the configured model without an override. The reason for that configuration is unknown.
+- **Environment** — Verified the CashbackDetective workspace on macOS 27.0.1 arm64. `java -version` and `javac -version` reported 26.0.1 and macOS listed only that JDK. `node --version` reported 26.13.1, npm 11.20.0, Apple Git 2.54.0 and `python3` 3.9.6. Maven, Docker and `psql` were unavailable on PATH. Compose could not be invoked without Docker. Git reported an existing initialized repository on unborn branch `main`, with no configured remote.
+- **Required for build work** — JDK 21 must be provisioned and selected. Pin Maven through a wrapper and verify the existing Node/npm against the chosen frontend packages. Docker with Compose is needed for the planned local PostgreSQL, integration and packaging workflow.
+- **Deferrable** — Global Maven, native PostgreSQL and `psql`, a Python upgrade and hosted deployment. No software was installed.
+- **Verification** — Required files were present. Inspected the project content and both ignored local screenshots, which show prior Stage 1 summaries. The commit review uses an explicit file list and checks it for credential and card-number patterns. No financial statements were found in the reviewed workspace files. Application tests were not run.
+
+## Entry template
+
+- **Date, time zone and lifecycle stage**
+- **Actual prompt or labeled excerpt**
+- **Actual model and reasoning effort**
+- **Model selection decision and rationale**
+- **Actions and observed outcomes**
+- **Decisions and evidence links**
+- **Approval and open items**

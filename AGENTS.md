@@ -4,7 +4,7 @@ Build a web application for reconciling credit card cashback and refunds. The pr
 
 ## Lifecycle
 
-- Stages 1 and 2 are approved. Stage 3 is documented in [docs/03-design.md](docs/03-design.md) and pending approval. Obtain user approval before starting Stage 4, installing software or implementing the application.
+- Stages 1–3 are approved. Stage 4 is limited to [Milestone 4.1 environment setup](docs/04-build.md). Obtain user approval before installing system-level software. Wait for the user before proceeding beyond Milestone 4.1.
 - Add the official eight stage names and definitions when the user supplies them. Record approvals and decisions in the evidence pack.
 - Keep commits focused and document architecture, tests, security and deployment as the project advances.
 

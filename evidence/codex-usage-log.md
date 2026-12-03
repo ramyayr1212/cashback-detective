@@ -50,6 +50,15 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Decisions** — One deployable backend with PostgreSQL, bounded database-backed workers, immutable run inputs, whole-credit matching within verified groups, and local private storage. No issuer policies were encoded.
 - **Verification** — Design traceability and file checks only. No application tests, software installation or deployment. Git metadata identifies the commit containing this entry. Stage 4 approval pending.
 
+## December 3, 2026 · Milestone 4.1 environment setup
+
+- **Actual prompt excerpts** — “I approve Stage 3: Design.” “Start with Milestone 4.1 only.” “Inspect the environment, recommend the required installation commands, explain compatibility requirements and wait for my approval before installing system-level software.”
+- **Model and effort** — GPT-6 family identified by the session. Exact variant and reasoning effort unavailable. Used the session configuration without an override. Selection rationale unavailable.
+- **Observed tools and sources** — Inspected Git, macOS/architecture, Java inventory, executable versions and Homebrew inventory. Reviewed project design and official tool documentation. Queried Vite engine metadata with npm and sourced the Maven launchers from Maven Central. See [Build guide](../docs/04-build.md).
+- **Errors and recovery** — Sandboxed curl failed DNS resolution. Escalated fetch succeeded for the wrapper ZIP, but its SHA-512 sidecar returned 404. Used Maven Central's published wrapper SHA-1 and Maven distribution SHA-512, then pinned the verified distribution's SHA-256. Git initially flagged upstream Windows CRLF endings as whitespace. Added Git attributes to keep LF in the index and CRLF in Windows launcher checkouts.
+- **Checks and outcomes** — Wrapper shell syntax passed; `./mvnw --version` returned Maven 3.9.16 on Java 26.0.1 with a temporary cache. Node 26.13.1 satisfies Vite 8.4.1's published range and npm 11.20.0 ran. Git ignored local `.env` and private data directories. No application tests or startup. JDK 21 and Docker Desktop installation and verification are pending approval.
+- **Decision** — Use a project-shell Java 21 selection, script-only Maven Wrapper and an example environment configuration with placeholders only. Preserve system Java, Node and npm.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

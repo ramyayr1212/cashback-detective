@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+if [ "$#" -eq 0 ]; then
+    printf '%s\n' 'Usage: scripts/with-java21 command [args...]' >&2
+    exit 2
+fi
+if [ "$(uname -s)" = Darwin ]; then
+    JAVA_HOME=$(/usr/libexec/java_home -F -v 21)
+fi
+: "${JAVA_HOME:?Set JAVA_HOME to a Java 21 JDK}"
+version=$("$JAVA_HOME/bin/javac" -version)
+case "$version" in
+    'javac 21'|'javac 21.'*) ;;
+    *) printf 'Java 21 is required; found %s\n' "$version" >&2; exit 1 ;;
+esac
+PATH="$JAVA_HOME/bin:$PATH"
+export JAVA_HOME PATH
+exec "$@"

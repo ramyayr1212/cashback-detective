@@ -67,6 +67,13 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Observed failure** — Approved `brew install openjdk@21` exited 1 during Fontconfig post-install with `unknown install step: run`. Homebrew reported seven JDK dependencies present afterward: libpng, freetype, giflib, json-c, libunistring, gettext and fontconfig. The JDK formula was absent. The Docker cask fetch was stopped and no Docker install ran. Homebrew reported macOS 27 as prerelease; official Docker support for this build remains unconfirmed.
 - **Preservation and remaining checks** — Default Java and javac still reported 26.0.1, Node 26.13.1 and npm 11.20.0. No certificate or security setting was changed. Project Java 21, Maven under Java 21, Docker Engine, Compose and connectivity to PostgreSQL 17.12 are pending manual setup. Milestone 4.2 has not started. The [Build guide](../docs/04-build.md) records the official installer paths.
 
+## December 3, 2026 · Milestone 4.1 environment verified
+
+- **Actual prompt excerpts** — “I have successfully installed Eclipse Temurin JDK 21 and Docker Desktop manually.” “If all environment checks pass, proceed automatically to Milestone 4.2: Backend Development.”
+- **Model and effort** — GPT-6 family identified. Exact variant and reasoning effort unavailable. No override selected.
+- **Observed** — Project launcher ran java/javac 21.0.13.1 and Maven 3.9.16 on Temurin. Default Java 26.0.1, Node 26.13.1 and npm 11.20.0 were unchanged. Docker Desktop 4.101.0 was user-reported. Observed Engine 29.10.1 arm64, context desktop-linux and Compose v5.8.1.
+- **Recovery** — User completed vendor installers after the Homebrew Fontconfig failure. Shell PATH initially lacked Docker and the sandbox blocked the socket. Used the app-bundle CLI and approved execution. Verified the pinned PostgreSQL 17.12 pull, quiet Compose validation, healthy start and authenticated SQL returning the expected database and value 1. Local credentials were generated in an ignored owner-only file.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

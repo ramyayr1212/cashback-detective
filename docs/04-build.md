@@ -1,6 +1,6 @@
 # Stage 4 · Build
 
-Stage 3 approved. Current scope is Milestone 4.1 environment setup. System installation was approved. Milestone 4.1 is blocked on the manual installer path and verification. Milestones 4.2–4.6 have not started.
+Stage 3 approved. Milestone 4.1 is verified. The previously failed Homebrew installation was resolved by manual vendor installations.
 
 ## Milestone 4.1 · Environment check
 
@@ -38,7 +38,9 @@ docker compose version
 docker info --format '{{.ServerVersion}}'
 ```
 
-Java 21, project JAVA_HOME, Maven under Java 21, Docker Engine and Compose remain unverified. After Docker reports a running engine, smoke-test the exact PostgreSQL image tag `postgres:17.12` in an isolated temporary container with an authenticated loopback SQL query. Record image identity, server version and query result, and remove the test container after verification. PostgreSQL 17.12 was selected from the maintained 17 series. The image has not been pulled or tested. [PostgreSQL support policy](https://www.postgresql.org/support/versioning/)
+The user completed both manual installations. The project launcher `scripts/with-java21` selected Temurin 21.0.13.1 for Java, javac and the Maven Wrapper (3.9.16). Outside the launcher, Java remained 26.0.1. Node 26.13.1 and npm 11.20.0 were unchanged. Docker CLI was accessed through the app bundle in the project shell. Docker Engine 29.10.1 (arm64), context desktop-linux and Compose v5.8.1 were verified. The sandbox denied access to the engine socket; the normal approval path allowed verification.
+
+Compose pins PostgreSQL 17.12 by tag and digest, publishes only to loopback and uses an authenticated health check. The local `.env` was created with a random password, mode 600, and confirmed ignored. `docker compose config --quiet` and `docker compose up -d --wait` passed. Authenticated SQL returned PostgreSQL 17.12, database cashback_detective and query value 1. To initialize a fresh local configuration, copy the example with restrictive permissions and fill the blank password with a unique random value before starting Compose.
 
 ## Repository configuration and checks
 

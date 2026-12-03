@@ -1,6 +1,6 @@
 # Stage 4 · Build
 
-Stage 3 approved. Current scope is Milestone 4.1 environment setup. System installation is pending explicit approval. Milestones 4.2–4.6 have not started.
+Stage 3 approved. Current scope is Milestone 4.1 environment setup. System installation was approved. Milestone 4.1 is blocked on the manual installer path and verification. Milestones 4.2–4.6 have not started.
 
 ## Milestone 4.1 · Environment check
 
@@ -13,19 +13,22 @@ Stage 3 approved. Current scope is Milestone 4.1 environment setup. System insta
 | Containers | Docker and `psql` absent from PATH. Docker.app absent at the standard system and user Applications paths. | Docker Desktop supplies the engine and Compose. Use containerized PostgreSQL. |
 | Other tools | Git 2.54.0, Homebrew 6.0.5, Python 3.9.6. | No global Maven, native PostgreSQL or Python changes needed. |
 
-## Proposed installation
+## Approved installation attempt
 
-Run these only after installation approval. Homebrew's versioned JDK is keg-only. Use its exact path in the project shell to preserve the Java 26 default. No forced linking, system JDK registration or shell startup file edits are needed. Docker Desktop for Apple Silicon includes Compose. The official Apple Silicon installer is an alternative if Homebrew's cask is unsuitable. [Homebrew JDK 21](https://formulae.brew.sh/formula/openjdk%4021) · [Homebrew Docker Desktop](https://formulae.brew.sh/cask/docker-desktop) · [Docker Mac installation](https://docs.docker.com/desktop/setup/install/mac-install/)
+The Mac reported an Apple M5 (arm64), macOS 27.0.1 build 26A434, 24 GB RAM and 336 GiB available on the data volume. Homebrew 6.0.5 ran from /opt/homebrew, retrieved metadata and fetched OpenJDK 21.0.13.1 and its dependency bottles over HTTPS with checksum verification. No certificate error was observed during those downloads.
+
+Homebrew classified this macOS 27 build as prerelease and Tier 2. The approved JDK installation exited with `unknown install step: run` during Fontconfig post-installation. Homebrew reported seven dependency packages present afterward, including Fontconfig. The JDK formula was absent. Java and javac outside the project still reported 26.0.1. Node 26.13.1 and npm 11.20.0 were unchanged. No package cleanup or security changes were made.
+
+Docker Desktop for Apple Silicon meets the architecture and memory requirements. Docker documents support for generally available macOS releases, and support for this particular build could not be confirmed. The cask fetch was stopped after the JDK failure and Docker Desktop was not installed. [Docker Mac requirements](https://docs.docker.com/desktop/setup/install/mac-install/) · [Docker support policy](https://docs.docker.com/support/)
+
+## Manual installation and verification
+
+Install Eclipse Temurin JDK 21 for macOS AArch64 using its official installer. For Docker Desktop, use Docker's official Apple Silicon installer and complete first-run setup manually. If the installer or the engine rejects the macOS build, stop and use a vendor-supported macOS environment before continuing. [Temurin 21 downloads](https://adoptium.net/temurin/releases/?version=21&os=mac&arch=aarch64) · [Docker Desktop installer](https://docs.docker.com/desktop/setup/install/mac-install/)
+
+After installation, select JDK 21 in the current project shell to preserve the existing Java 26 default:
 
 ```sh
-brew install openjdk@21
-brew install --cask docker-desktop
-```
-
-Once Docker Desktop is opened and any first-run prompts are completed, verify both the client and engine. Run the Java selection in the current project shell:
-
-```sh
-export JAVA_HOME="$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home"
+export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
 export PATH="$JAVA_HOME/bin:$PATH"
 java -version
 javac -version
@@ -33,9 +36,9 @@ javac -version
 docker --version
 docker compose version
 docker info --format '{{.ServerVersion}}'
-node --version
-npm --version
 ```
+
+Java 21, project JAVA_HOME, Maven under Java 21, Docker Engine and Compose remain unverified. After Docker reports a running engine, smoke-test the exact PostgreSQL image tag `postgres:17.12` in an isolated temporary container with an authenticated loopback SQL query. Record image identity, server version and query result, and remove the test container after verification. PostgreSQL 17.12 was selected from the maintained 17 series. The image has not been pulled or tested. [PostgreSQL support policy](https://www.postgresql.org/support/versioning/)
 
 ## Repository configuration and checks
 

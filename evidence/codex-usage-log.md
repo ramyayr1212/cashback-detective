@@ -59,6 +59,14 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Checks and outcomes** — Wrapper shell syntax passed; `./mvnw --version` returned Maven 3.9.16 on Java 26.0.1 with a temporary cache. Node 26.13.1 satisfies Vite 8.4.1's published range and npm 11.20.0 ran. Git ignored local `.env` and private data directories. No application tests or startup. JDK 21 and Docker Desktop installation and verification are pending approval.
 - **Decision** — Use a project-shell Java 21 selection, script-only Maven Wrapper and an example environment configuration with placeholders only. Preserve system Java, Node and npm.
 
+## December 3, 2026 · Milestone 4.1 approved installation attempt
+
+- **Actual prompt excerpts** — “I approve installing JDK 21 and Docker Desktop for Cashback Detective.” “If Homebrew fails, recommend official installers instead.” “Stop and report any blockers instead of bypassing security controls.”
+- **Model and effort** — GPT-6 family identified by the session. Exact variant and reasoning effort unavailable. No model override selected.
+- **Preflight** — Homebrew 6.0.5 at /opt/homebrew, macOS 27.0.1 build 26A434, Apple M5 arm64, 24 GB RAM and 336 GiB available. Homebrew fetched the OpenJDK 21.0.13.1 bottle and dependency bottles over verified HTTPS. No certificate error was observed.
+- **Observed failure** — Approved `brew install openjdk@21` exited 1 during Fontconfig post-install with `unknown install step: run`. Homebrew reported seven JDK dependencies present afterward: libpng, freetype, giflib, json-c, libunistring, gettext and fontconfig. The JDK formula was absent. The Docker cask fetch was stopped and no Docker install ran. Homebrew reported macOS 27 as prerelease; official Docker support for this build remains unconfirmed.
+- **Preservation and remaining checks** — Default Java and javac still reported 26.0.1, Node 26.13.1 and npm 11.20.0. No certificate or security setting was changed. Project Java 21, Maven under Java 21, Docker Engine, Compose and connectivity to PostgreSQL 17.12 are pending manual setup. Milestone 4.2 has not started. The [Build guide](../docs/04-build.md) records the official installer paths.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

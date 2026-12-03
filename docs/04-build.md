@@ -83,3 +83,31 @@ On December 4, 2026, `CASHBACK_RUN_DB_TESTS=1 scripts/with-java21 ./mvnw -B -ntp
 ### Boundaries for subsequent milestones
 
 Milestone 4.2 implements the import and ledger foundations. Rule configuration and cashback calculations belong to 4.3. Refund matching, dashboards, complaint drafts, reports, account deletion jobs, frontend, and monthly reconciliation remain pending. The backend has no issuer rules or real document fixtures. Parser limits cover size, rows, page count, PDF output and XLSX expansion. Strong process isolation and public-facing abuse controls remain necessary before hosted private-data intake. Local Compose credentials are for development; a hosted database requires a separate least-privilege application role.
+
+## Milestone 4.3 · Cashback and refund reconciliation
+
+### Implemented
+
+Flyway V3 adds account-scoped rule versions, merchant evidence, refund expectations, reviewed credit links, immutable reconciliation runs, published cycle pointers, findings and one-credit-per-run allocation constraints. The engine uses Java `BigDecimal` and the API returns computed monetary fields as decimal strings. Each cashback finding reports an aggregate cycle status with per-purchase expected calculations, separate observed credits and source IDs. Refund findings report the expectation, due date basis, linked credits and unresolved candidates.
+
+### API additions
+
+All paths are under `/api/v1`. Use the existing session cookie and CSRF token. Configure `CASHBACK_LOCAL_CURATOR=true` for the explicit local account if it should create and approve synthetic rules. Restart and sign in again to refresh the role. No issuer rule activation exists in this milestone.
+
+| API | Behavior |
+| --- | --- |
+| GET/POST `/rules`; GET/POST `/rules/{id}/versions`; POST `/rules/{id}/versions/{version}/approval` | List account rule sets and versions. Curator writes, half-open date ranges, source and review note. |
+| PUT `/cards/{card}/transactions/{transaction}/classification` | Review merchant and category evidence for a ledger revision, with optional explicit exclusion. |
+| GET/POST `/cards/{card}/refunds`; PATCH `/refunds/{id}` | View expectations and current findings. Set expected amount, optional due date, timing basis and evidence. One case per purchase. |
+| GET `/cards/{card}/credit-links`; PUT `/cards/{card}/credit-links/{credit}` | Review one ledger credit UUID and its revision. Stage 3 used the proposed revision ID in the path; the implementation takes the existing ledger UUID in the path and its numeric `ledgerRevision` in the body. `revision: 0` creates a decision. Supply CASHBACK with a cycle start-date subject, REFUND with a refund UUID, PURCHASE_ADJUSTMENT with a purchase UUID, or EXCLUDED with no subject key. |
+| POST `/cards/{card}/runs`; GET `/runs/{id}`; GET `/runs/{id}/results` | Run one canonical cycle with `periodStart`, `periodEndExclusive`, `asOf` and an `Idempotency-Key` header. New run returns 202 with a completed state and poll URL. Equivalent input returns the existing run with 200. Reusing a key for a different request returns 409. |
+| GET `/results/{id}`; GET `/discrepancies`; GET `/discrepancies/{id}`; GET `/dashboard` | Fetch explainable findings and current summaries. Dashboard keeps cashback and refund totals separate and counts unknown expected amounts. |
+| POST `/complaint-drafts` | Accept `resultIds` from one card's currently published overdue shortfalls. Return editable subject, body and masked supporting evidence. |
+
+### Observed verification
+
+On December 4, 2026, `CASHBACK_RUN_DB_TESTS=1 scripts/with-java21 ./mvnw -B -ntp clean verify` passed on Java 21 and PostgreSQL 17.12. **25 passed, 0 failed, 0 errors, 0 skipped**. This includes 13 reconciliation unit tests, 7 PostgreSQL-backed API tests and 5 parser tests. The integration suite applied V1–V3 to an isolated synthetic schema and exercised the full [synthetic dataset](../fixtures/synthetic/reconciliation/README.md), including the INR 1,768.00 shortfall, repeat-run identity, stale decisions, authorization, CSRF, draft generation and deletion of derived results. A JVM warning about Mockito's dynamic test agent was observed. Compilation and packaging succeeded.
+
+### Remaining limits
+
+Only labeled synthetic policies can be approved. This milestone does not verify actual Flipkart Axis Bank rules or statement layouts. It supports one INR card cycle per run, monthly caps and posted-date rules. Cross-cycle review uses multiple runs and whole credit entries; splitting one credit across separate subjects is deferred. Synchronous runs are bounded to 5,000 ledger entries. Later milestones cover the React UI, scheduled reconciliation, downloadable reports and production-readiness checks.

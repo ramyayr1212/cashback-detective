@@ -82,6 +82,14 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Observed verification** — Dependency resolution and Java 21 compilation passed. The final clean verification ran 10 tests, with 0 failures, 0 errors and 0 skips. A separate packaged-JAR smoke test applied both migrations and confirmed session HTTP 200 and unauthenticated cards HTTP 401. The test server was stopped and PostgreSQL remained running.
 - **Limitations** — Only synthetic inputs were exercised. Issuer rules and calculation, refund matching, frontend and hosting are pending. No Stage 4.3 work started.
 
+## December 4, 2026 · Milestone 4.3 reconciliation
+
+- **Actual prompt excerpts** — “Proceed to Milestone 4.3: Cashback and Refund Reconciliation Engine.” “Do not claim transaction-level certainty when the statement contains only aggregate cashback credits.” “Run the complete existing and new test suite.”
+- **Model and effort** — GPT-6 family identified in the session. Exact variant and reasoning effort unavailable. No model override was selected.
+- **Decisions** — Keep synthetic approval separate from unverified issuer drafts. Calculate at cycle level with per-purchase eligibility trace. Require reviewed refund links and complete evidence for overdue findings. Persist synchronous immutable snapshots and allocations with a card-scoped digest and request keys. Complaint drafts are local, masked and editable.
+- **Tools and outcomes** — Reviewed the design, added Flyway V3 and ran the original backend regression suite successfully (10 passes). Generated fictional CSV and policy fixtures and exercised them with JUnit/MockMvc against PostgreSQL 17.12. The first full suite had 24 passes. After adding refund due-day coverage and stale-link review assertions, the final clean verification reported 25 passes, 0 failures, 0 errors and 0 skips, plus a packaged JAR. Mockito emitted a dynamic Java agent warning. No test failure required a recovery in this milestone.
+- **Evidence** — [Build log summary](../docs/04-build.md#observed-verification-1) and [synthetic fixtures](../fixtures/synthetic/reconciliation/README.md). The integration test confirmed the INR 1,768.00 shortfall and repeat-run identity. Milestone 4.4 approval is pending.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

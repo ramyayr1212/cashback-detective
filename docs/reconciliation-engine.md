@@ -26,3 +26,24 @@ Freeze card, selected horizon, as-of calendar date, engine version, statement co
 | POTENTIAL_DISCREPANCY | Reliable outstanding amount after an evidenced deadline and complete coverage, or a reliably attributable excess credit. This status signals evidence for review. |
 
 For refunds confirmed after the deadline, show matched and retain the actual posting date. Surface aging, shortfall, reversal and late settlement separately from the four status labels. Reconcile only the current card and authorized source scope.
+
+## Milestone 4.3 implementation
+
+- A curator can create immutable approved synthetic versions. Each version supplies a labeled source reference, half-open effective dates, the monthly anchor day (1–28), settlement days, rounding, minimum purchase amount, cap, rates and eligibility/exclusion lists. The curator reviews synthetic provenance. An official Axis Bank domain URL can be recorded on an issuer draft. It does not verify the terms, and issuer approval and application are blocked in this milestone.
+- The supported synthetic policy uses the posted date to select a version and cycle. Before settlement, an open cycle shows a running expectation. Monthly caps apply to the entire anchored cycle even across a rate change. Round each known eligible award to two decimals, then consume the remaining cap. Ordering in the trace is posted date followed by stable ledger ID. The cycle total is the reconciliation subject. A changed cap within the cycle or a missing applicable period prevents a definitive result.
+- Settlement opens at the first day after the last day of the cycle. A five-day window beginning March 1 ends March 5 inclusive. Sufficient reviewed coverage is required for an overdue result. Overlapping windows, potentially late unassigned credits and evidence gaps route to review. Posted dates establish an aggregate credit candidate; they cannot establish that any specific purchase was rewarded.
+- Merchant identity and category are explicitly reviewed per ledger revision. Unlinked refunds or reversals that could change the eligible base block the affected calculation. For synthetic policy, a linked refund or negative reversal reduces the purchase base through the selected as-of date and cap usage is recomputed in that snapshot. Issuer-specific date bases, cap restoration rules and working-day calendars need source review and implementation before enablement.
+- Create at most one editable refund expectation per purchase. A credit needs a reviewed link to settle the case. The engine shows possible credits without allocating by amount. A missing date blocks an overdue claim. Full or partial credits can arrive in later cycles, and results belong to the original purchase cycle. Rerun that cycle after later imports. A reviewed link applies to one subject and current credit revision and can be revised explicitly.
+- Runs are computed synchronously inside one transaction and published as immutable snapshots with relational result and allocation keys. Row locks serialize same-card input changes. Identical inputs reuse a run, and incompatible use of an idempotency key fails. Current publishing cannot move backward to an earlier as-of date while a newer snapshot is published. Input changes invalidate the current view; historical results remain readable until relevant financial data is deleted.
+- Complaint drafts accept currently published overdue shortfalls only. They include dates, masked card reference, trace amounts and IDs for supporting statement rows. No mail sender exists.
+
+### Synthetic examples
+
+| Case | Calculation | Result |
+| --- | --- | --- |
+| February cycle | 17,680.00 × 10% = 1,768.00; 0.00 observed after March 5 with reviewed coverage | POTENTIAL_DISCREPANCY, 1,768.00 INR short |
+| March cycle | 9,600.00 × 12.5% = 1,200.00; bill payment excluded; 600.00 observed | POTENTIAL_DISCREPANCY, 600.00 INR short |
+| May cycle | 25,000.00 × 10% = 2,500.00, capped at 2,000.00; 2,000.00 observed | MATCHED |
+| Partial refund | 500.00 expected; 200.00 linked by review; deadline elapsed and coverage complete | POTENTIAL_DISCREPANCY, 300.00 INR short |
+
+See the [synthetic fixture instructions](../fixtures/synthetic/reconciliation/README.md) and [observed verification](04-build.md#milestone-43--cashback-and-refund-reconciliation).

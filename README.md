@@ -8,7 +8,7 @@ Cashback Detective is a planned web application that checks imported credit card
 
 ## Project status
 
-The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is due January 2, 2027. Stage 1 is approved and committed. Stages 1–3 are approved. Milestones 4.1 and 4.2 cover the verified local environment and the Spring Boot import and ledger API. Milestone 4.3 awaits approval.
+The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is due January 2, 2027. Stage 1 is approved and committed. Stages 1–3 are approved. Milestones 4.1 and 4.2 cover the verified local environment and the Spring Boot import and ledger API. Milestone 4.3 adds synthetic cashback and refund reconciliation and complaint drafts. Milestone 4.4 awaits approval.
 
 - [Stage 1 brief, Mac audit and recommended stack](docs/01-understand.md)
 - [Stage 2 roadmap and release plan](docs/02-plan.md)
@@ -28,6 +28,10 @@ scripts/with-java21 java -jar target/cashback-detective-0.1.0-SNAPSHOT.jar
 ```
 
 The default API base is `http://127.0.0.1:8080/api/v1`. See the [Build guide](docs/04-build.md#milestone-42--backend-development) for input schemas and API workflow. On Apple Silicon, add `/Applications/Docker.app/Contents/Resources/bin` to the current shell's PATH if the Docker CLI is unavailable.
+
+## Synthetic reconciliation demo
+
+The [synthetic dataset](fixtures/synthetic/reconciliation/README.md) and [reconciliation API guide](docs/04-build.md#api-additions) show how to reproduce the ₹1,768 cashback shortfall, matched and pending rewards, and delayed refunds. To configure the synthetic policy locally, set `CASHBACK_LOCAL_CURATOR=true` for the local account and sign in after restart. Flipkart Axis Bank terms remain unverified.
 
 ## Data handling
 

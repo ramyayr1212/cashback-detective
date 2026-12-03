@@ -42,6 +42,14 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Outcome** — Authored the [Stage 2 plan](../docs/02-plan.md) and updated the README and project instructions. Used an issuer-specific scope, a synthetic vertical slice, explicit uncertainty and a reproducible local release as planning decisions. Git metadata identifies the separate commit containing this entry.
 - **Verification and approval** — Documentation review only. No software installed, issuer rules encoded, application implemented, tests run or deployment performed. Stage 3 approval is pending.
 
+## December 3, 2026 · Stage 3 Design
+
+- **Actual prompt excerpts** — “I approve Stage 2: Plan.” “Proceed to Stage 3: Design for Cashback Detective – Intelligent Cashback and Refund Reconciliation.” “Do not install software or implement application code yet.”
+- **Model and effort** — GPT-6 family identified by the session. Exact model variant and reasoning effort were not exposed. No override was selected. Request the values displayed in the user's session, if available.
+- **Outcome** — Reviewed project instructions, requirements, planning and evidence before authoring the [design](../docs/03-design.md). Added architecture and data-flow diagrams, schema, API, responsive wireframes, deterministic engine, security, test cases and decision records.
+- **Decisions** — One deployable backend with PostgreSQL, bounded database-backed workers, immutable run inputs, whole-credit matching within verified groups, and local private storage. No issuer policies were encoded.
+- **Verification** — Design traceability and file checks only. No application tests, software installation or deployment. Git metadata identifies the commit containing this entry. Stage 4 approval pending.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

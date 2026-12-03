@@ -1,0 +1,17 @@
+{
+  "effectiveFrom": "2026-01-01",
+  "effectiveToExclusive": "2027-01-01",
+  "source": "synthetic:harbor-reconciliation-demo",
+  "policy": {
+    "cycleDay": 1,
+    "settlementDays": 5,
+    "rounding": "HALF_UP",
+    "minimumAmount": "100.00",
+    "monthlyCap": "2000.00",
+    "defaultPercent": "10",
+    "merchantPercents": {"nova": "12.5"},
+    "eligibleCategories": ["retail", "refund-desk", "bills"],
+    "excludedCategories": ["refund-desk", "bills"],
+    "excludedMerchants": []
+  }
+}

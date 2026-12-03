@@ -57,8 +57,8 @@ class LedgerIntegrationTest {
 
     @BeforeEach
     void accounts() throws Exception {
-        alice = signIn();
-        bob = signIn();
+        alice = signIn(true);
+        bob = signIn(false);
     }
 
     @Test
@@ -171,11 +171,178 @@ class LedgerIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2));
     }
 
-    private Login signIn() throws Exception {
+    private static final Path DEMO = Path.of("fixtures/synthetic/reconciliation");
+
+    @Test
+    void syntheticDatasetExercisesCreditAndRefundOutcomesAndComplaint() throws Exception {
+        String card = card(alice);
+        configureRule(alice, "SYNTHETIC");
+        byte[] statement = Files.readAllBytes(DEMO.resolve("statement.csv"));
+        String imported = demoUpload(alice, card, statement, "statement.csv", 202);
+        confirmDemo(alice, imported, true);
+        assertThat(demoUpload(alice, card, statement, "duplicate.csv", 200)).isEqualTo(imported);
+        confirmDemo(alice, demoUpload(alice, card, Files.readAllBytes(DEMO.resolve("overlap.csv")), "overlap.csv", 202), false);
+
+        var transactions = new java.util.HashMap<String, String>();
+        read(mvc.perform(get("/api/v1/cards/{id}/transactions", card).session(alice.session()))
+                .andExpect(status().isOk()).andReturn()).path("items").forEach(tx ->
+                transactions.put(tx.path("entry").path("issuerReference").asText(), tx.path("id").asText()));
+        assertThat(transactions).hasSize(14);
+        for (var ref : java.util.List.of("DEMO_JAN_MATCH","DEMO_FEB_SHORT","DEMO_MAR_PART","DEMO_EXCLUDED",
+                "DEMO_APR_PENDING","DEMO_MAY_CAP","DEMO_REFUND_FULL","DEMO_REFUND_PARTIAL","DEMO_REFUND_DELAY")) {
+            String merchant = ref.contains("REFUND") ? "returns" : ref.contains("MAR") ? "nova"
+                    : ref.contains("EXCLUDED") ? "bills" : "harbor";
+            String category = ref.contains("REFUND") ? "refund-desk" : ref.contains("EXCLUDED") ? "bills" : "retail";
+            send(alice, put("/api/v1/cards/{card}/transactions/{id}/classification",card,transactions.get(ref)),
+                    Map.of("ledgerRevision",1,"merchant",merchant,"category",category,"evidence","Synthetic fixture"), 200);
+        }
+        String full = refund(card, transactions.get("DEMO_REFUND_FULL"), "800.00", "2026-01-25");
+        String partial = refund(card, transactions.get("DEMO_REFUND_PARTIAL"), "500.00", "2026-02-20");
+        String delayed = refund(card, transactions.get("DEMO_REFUND_DELAY"), "350.00", "2026-02-22");
+        send(alice, post("/api/v1/cards/{card}/refunds",card), Map.of("purchaseId",transactions.get("DEMO_REFUND_FULL"),
+                "expectedAmount","800.00","dueOn","2026-01-25","timingBasis","USER_ENTERED","evidence","Synthetic case"),409);
+
+        String beforeReview = run(alice,card,"2026-02-01","2026-03-01","2026-03-06","before-review",202);
+        assertFinding(finding(alice,beforeReview,partial),"INSUFFICIENT_INFORMATION","500.00","0.00",null);
+        link(card, transactions.get("DEMO_CREDIT_FULL"), full);
+        link(card, transactions.get("DEMO_CREDIT_PART"), partial);
+        send(alice,put("/api/v1/cards/{card}/credit-links/{id}",card,transactions.get("DEMO_CREDIT_PART")),
+                Map.of("ledgerRevision",1,"revision",0,"subjectType","REFUND","subjectKey",delayed,"reason","Stale decision"),409);
+
+        String january = run(alice,card,"2026-01-01","2026-02-01","2026-02-06","january",202);
+        assertFinding(finding(alice,january,"2026-01-01"), "MATCHED","200.00","200.00","0.00");
+        assertFinding(finding(alice,january,full), "MATCHED","800.00","800.00","0.00");
+        String february = run(alice,card,"2026-02-01","2026-03-01","2026-03-06","february",202);
+        var missing = finding(alice,february,"2026-02-01");
+        assertFinding(missing,"POTENTIAL_DISCREPANCY","1768.00","0.00","1768.00");
+        assertFinding(finding(alice,february,partial),"POTENTIAL_DISCREPANCY","500.00","200.00","300.00");
+        var lateRefund = finding(alice,february,delayed);
+        assertFinding(lateRefund,"POTENTIAL_DISCREPANCY","350.00","0.00","350.00");
+        assertThat(run(alice,card,"2026-02-01","2026-03-01","2026-03-06","february",200)).isEqualTo(february);
+        assertThat(run(alice,card,"2026-02-01","2026-03-01","2026-03-06","february-repeat",200)).isEqualTo(february);
+        assertThat(db.sql("select count(*) from reconciliation_result where run_id=:id")
+                .param("id",UUID.fromString(february)).query(Integer.class).single()).isEqualTo(3);
+        run(alice,card,"2026-02-01","2026-03-01","2026-03-07","february",409);
+
+        String march = run(alice,card,"2026-03-01","2026-04-01","2026-04-06","march",202);
+        var partialReward = finding(alice,march,"2026-03-01");
+        assertFinding(partialReward,"POTENTIAL_DISCREPANCY","1200.00","600.00","600.00");
+        assertThat(partialReward.path("calculations").get(1).path("exclusion").asText()).isEqualTo("POLICY_EXCLUSION");
+        String april = run(alice,card,"2026-04-01","2026-05-01","2026-05-03","april",202);
+        assertFinding(finding(alice,april,"2026-04-01"),"PENDING","300.00","0.00","300.00");
+        String may = run(alice,card,"2026-05-01","2026-06-01","2026-06-06","may",202);
+        assertFinding(finding(alice,may,"2026-05-01"),"MATCHED","2000.00","2000.00","0.00");
+
+        var draft = send(alice,post("/api/v1/complaint-drafts"),
+                Map.of("resultIds",java.util.List.of(missing.path("id").asText(),lateRefund.path("id").asText())),200);
+        assertThat(draft.path("body").asText()).contains("SYNTHETIC DEMONSTRATION","1768.00","350.00","Cycle-level cashback")
+                .doesNotContain("DEMO_FEB_SHORT");
+        mvc.perform(get("/api/v1/dashboard").session(alice.session()).param("cardId",card).param("cycle","2026-02-01"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.cashback.expectedAmount").value("1768.00"));
+        mvc.perform(get("/api/v1/discrepancies/{id}",missing.path("id").asText()).session(alice.session()))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/runs/{id}/results",february).session(bob.session())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/results/{id}",missing.path("id").asText()).session(bob.session())).andExpect(status().isNotFound());
+        send(bob,post("/api/v1/complaint-drafts"),Map.of("resultIds",java.util.List.of(missing.path("id").asText())),404);
+        mvc.perform(post("/api/v1/complaint-drafts").session(alice.session())).andExpect(status().isForbidden());
+
+        var updated = send(alice,patch("/api/v1/refunds/{id}",delayed),Map.of("revision",1,"expectedAmount","350.00",
+                "timingBasis","UNKNOWN","evidence","Synthetic date withdrawn"),200);
+        assertThat(updated.path("revision").intValue()).isEqualTo(2);
+        send(alice,post("/api/v1/complaint-drafts"),Map.of("resultIds",java.util.List.of(missing.path("id").asText())),409);
+        String updatedRun = run(alice,card,"2026-02-01","2026-03-01","2026-03-06","revised-refund",202);
+        assertFinding(finding(alice,updatedRun,delayed),"INSUFFICIENT_INFORMATION","350.00","0.00",null);
+        send(alice,delete("/api/v1/cards/{id}",card),Map.of("password",alice.password()),204);
+        mvc.perform(get("/api/v1/runs/{id}",february).session(alice.session())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void verifiedDatesCuratorAndIssuerApprovalAreEnforced() throws Exception {
+        send(bob,post("/api/v1/rules"),Map.of("productKey","SYNTHETIC"),403);
+        String rule = configureRule(alice,"SYNTHETIC");
+        var policy = json.readTree(Files.readString(DEMO.resolve("policy.json")));
+        String overlapping = send(alice,post("/api/v1/rules/{id}/versions",rule),policy,201).path("id").asText();
+        send(alice,post("/api/v1/rules/{id}/versions/{version}/approval",rule,overlapping),
+                Map.of("reviewNote","Synthetic overlap"),409);
+        mvc.perform(get("/api/v1/rules/{id}/versions",rule).session(bob.session())).andExpect(status().isNotFound());
+        String issuerRule = send(alice,post("/api/v1/rules"),Map.of("productKey","FLIPKART_AXIS"),201).path("id").asText();
+        send(alice,post("/api/v1/rules/{id}/versions",issuerRule),policy,422);
+        // No issuer terms are encoded. The issuer product has no approved version.
+        String card = send(alice,post("/api/v1/cards"),Map.of("productKey","FLIPKART_AXIS","nickname","Synthetic test input"),201)
+                .path("id").asText();
+        confirmDemo(alice,demoUpload(alice,card,Files.readAllBytes(DEMO.resolve("statement.csv")),"synthetic.csv",202), true);
+        String run = run(alice,card,"2026-02-01","2026-03-01","2026-03-06","unknown-issuer",202);
+        var result = finding(alice,run,"2026-02-01");
+        assertFinding(result,"INSUFFICIENT_INFORMATION",null,"0.00",null);
+        assertThat(result.path("ruleVersions").size()).isZero();
+        send(alice,post("/api/v1/complaint-drafts"),Map.of("resultIds",java.util.List.of(result.path("id").asText())),422);
+    }
+
+    private String configureRule(Login login, String product) throws Exception {
+        String rule = send(login,post("/api/v1/rules"),Map.of("productKey",product),201).path("id").asText();
+        var input = json.readTree(Files.readString(DEMO.resolve("policy.json")));
+        String version = send(login,post("/api/v1/rules/{id}/versions",rule),input,201).path("id").asText();
+        send(login,post("/api/v1/rules/{id}/versions/{version}/approval",rule,version),
+                Map.of("reviewNote","Reviewed fictional fixture"),200);
+        return rule;
+    }
+
+    private String demoUpload(Login login,String card,byte[] input,String name,int code) throws Exception {
+        return read(mvc.perform(login.mutation(multipart("/api/v1/cards/{id}/statements",card)
+                        .file(new MockMultipartFile("file",name,"text/csv",input))
+                        .param("startDate","2026-01-01").param("endDateExclusive","2026-06-07")))
+                .andExpect(status().is(code)).andReturn()).path("id").asText();
+    }
+
+    private void confirmDemo(Login login,String statement,boolean coverage) throws Exception {
+        int revision = await(login,statement,"PREVIEW").path("revision").asInt();
+        send(login,post("/api/v1/statements/{id}/confirm",statement),Map.of("revision",revision,"coverageComplete",coverage),200);
+    }
+
+    private String refund(String card,String purchase,String amount,String date) throws Exception {
+        return send(alice,post("/api/v1/cards/{card}/refunds",card),Map.of("purchaseId",purchase,"expectedAmount",amount,
+                "dueOn",date,"timingBasis","USER_ENTERED","evidence","Synthetic return acknowledgement"),201).path("id").asText();
+    }
+
+    private void link(String card,String credit,String refund) throws Exception {
+        send(alice,put("/api/v1/cards/{card}/credit-links/{id}",card,credit),
+                Map.of("ledgerRevision",1,"revision",0,"subjectType","REFUND","subjectKey",refund,"reason","Synthetic receipt"),200);
+    }
+
+    private String run(Login login,String card,String start,String end,String asOf,String key,int code) throws Exception {
+        return send(login,post("/api/v1/cards/{card}/runs",card).header("Idempotency-Key",key),
+                Map.of("periodStart",start,"periodEndExclusive",end,"asOf",asOf),code).path("id").asText();
+    }
+
+    private JsonNode finding(Login login,String run,String key) throws Exception {
+        var response = read(mvc.perform(get("/api/v1/runs/{id}/results",run).session(login.session()))
+                .andExpect(status().isOk()).andReturn()).path("items");
+        for (var item : response) {
+            if (item.path("subjectKey").asText().equals(key)) {
+                return item;
+            }
+        }
+        throw new AssertionError("Missing result for requested subject");
+    }
+
+    private JsonNode send(Login login,MockHttpServletRequestBuilder request,Object body,int code) throws Exception {
+        var result = mvc.perform(login.mutation(request).contentType("application/json").content(json.writeValueAsString(body)))
+                .andExpect(status().is(code)).andReturn();
+        return code == 204 ? json.nullNode() : read(result);
+    }
+
+    private static void assertFinding(JsonNode finding,String status,String expected,String credited,String difference) {
+        assertThat(finding.path("status").asText()).isEqualTo(status);
+        assertThat(finding.path("expectedAmount").asText(null)).isEqualTo(expected);
+        assertThat(finding.path("creditedAmount").asText()).isEqualTo(credited);
+        assertThat(finding.path("difference").asText(null)).isEqualTo(difference);
+    }
+
+    private Login signIn(boolean curator) throws Exception {
         String login = "test_" + UUID.randomUUID();
         String password = UUID.randomUUID().toString();
-        db.sql("insert into account(id,login,password_hash) values (:id,:login,:hash)")
-                .param("id", UUID.randomUUID()).param("login", login).param("hash", passwords.encode(password)).update();
+        db.sql("insert into account(id,login,password_hash,curator) values (:id,:login,:hash,:curator)")
+                .param("id", UUID.randomUUID()).param("login", login).param("hash", passwords.encode(password)).param("curator", curator).update();
         var session = new MockHttpSession();
         var anonymous = token(session);
         mvc.perform(anonymous.mutation(post("/api/v1/session")).contentType("application/json")

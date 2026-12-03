@@ -33,6 +33,7 @@ cashback:
   max-upload-bytes: ${CASHBACK_MAX_UPLOAD_BYTES:10000000}
   max-import-rows: ${CASHBACK_MAX_IMPORT_ROWS:1000}
   local-login: ${CASHBACK_LOCAL_LOGIN:}
+  local-curator: ${CASHBACK_LOCAL_CURATOR:false}
   local-password: ${CASHBACK_LOCAL_PASSWORD:}
 ---
 spring:

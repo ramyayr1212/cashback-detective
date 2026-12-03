@@ -135,6 +135,7 @@ class StatementService {
             throw ApiError.invalid("IMMUTABLE_REFERENCE");
         }
         ledger.addRevision(owner, before.cardId(), id, current.sourceRowId(), revision + 1, entry, reason);
+        ledger.invalidateReconciliation(before.cardId());
         ledger.audit(owner, id, "TRANSACTION_AMENDED");
         return ledger.transaction(owner, id).value();
     }

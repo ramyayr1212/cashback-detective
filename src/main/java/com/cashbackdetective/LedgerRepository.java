@@ -172,8 +172,11 @@ class LedgerRepository {
     }
 
     void confirm(UUID statement, boolean complete) {
-        db.sql("update statement set state='CONFIRMED',coverage_complete=:complete,revision=revision+1 where id=:id")
-                .param("complete", complete).param("id", statement).update();
+        UUID card = db.sql("""
+                update statement set state='CONFIRMED',coverage_complete=:complete,revision=revision+1
+                where id=:id returning card_id
+                """).param("complete", complete).param("id", statement).query(UUID.class).single();
+        invalidateReconciliation(card);
     }
 
     List<Transaction> transactions(UUID owner, UUID card, UUID cursor, LocalDate from, LocalDate to, int size) {
@@ -222,9 +225,18 @@ class LedgerRepository {
                 select distinct rev.transaction_id from transaction_revision rev
                 join statement_row r on r.id=rev.source_row_id where r.statement_id=:statement
                 """).param("statement", statement).query(UUID.class).list();
+        UUID card = db.sql("select card_id from statement where id=:id").param("id", statement).query(UUID.class).single();
+        db.sql("delete from reconciliation_run where card_id=:card").param("card", card).update();
         db.sql("update statement_row set transaction_id=null where statement_id=:statement")
                 .param("statement", statement).update();
         if (!ids.isEmpty()) {
+            db.sql("""
+                    delete from review_credit_link where card_id=:card and
+                      ((subject_type='PURCHASE_ADJUSTMENT' and subject_key in
+                         (select id::text from ledger_transaction where id in (:ids)))
+                       or (subject_type='REFUND' and subject_key in
+                         (select id::text from refund_case where purchase_id in (:ids))))
+                    """).param("card", card).param("ids", ids).update();
             db.sql("delete from transaction_revision where transaction_id in (:ids)").param("ids", ids).update();
             db.sql("delete from ledger_transaction where id in (:ids)").param("ids", ids).update();
         }
@@ -234,6 +246,7 @@ class LedgerRepository {
     List<UUID> deleteCard(UUID owner, UUID card) {
         var statements = db.sql("select id from statement where card_id=:card for update")
                 .param("card", card).query(UUID.class).list();
+        db.sql("delete from reconciliation_run where card_id=:card").param("card", card).update();
         db.sql("update statement_row set transaction_id=null where card_id=:card").param("card", card).update();
         db.sql("delete from transaction_revision where card_id=:card").param("card", card).update();
         db.sql("delete from ledger_transaction where card_id=:card").param("card", card).update();
@@ -250,6 +263,10 @@ class LedgerRepository {
                   limit 25 for update skip locked
                 ) returning id
                 """).query(UUID.class).list();
+    }
+
+    void invalidateReconciliation(UUID card) {
+        db.sql("delete from published_reconciliation where card_id=:card").param("card", card).update();
     }
 
     void audit(UUID owner, UUID subject, String action) {

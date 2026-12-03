@@ -43,9 +43,9 @@ class SessionSecurity {
     @Bean
     AuthenticationManager authenticationManager(JdbcClient db, PasswordEncoder encoder) {
         var provider = new DaoAuthenticationProvider(login -> db.sql("""
-                select login, password_hash from account where login = :login
+                select login, password_hash, curator from account where login = :login
                 """).param("login", login).query((rs, row) -> User.withUsername(rs.getString("login"))
-                    .password(rs.getString("password_hash")).roles("CARDHOLDER").build())
+                    .password(rs.getString("password_hash")).roles(rs.getBoolean("curator") ? new String[]{"CARDHOLDER","CURATOR"} : new String[]{"CARDHOLDER"}).build())
                 .optional().orElseThrow(() -> new UsernameNotFoundException("Invalid login")));
         provider.setPasswordEncoder(encoder);
         return new ProviderManager(provider);
@@ -86,6 +86,7 @@ class SessionSecurity {
     ApplicationRunner localAccount(JdbcClient db, PasswordEncoder encoder,
                                     @Value("${cashback.local-login}") String login,
                                     @Value("${cashback.local-password}") String password,
+                                    @Value("${cashback.local-curator:false}") boolean curator,
                                     @Value("${server.address}") java.net.InetAddress address) {
         return args -> {
             if (!address.isLoopbackAddress()) {
@@ -98,8 +99,8 @@ class SessionSecurity {
                     password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
                 throw new IllegalStateException("Invalid local account configuration");
             }
-            db.sql("insert into account(id, login, password_hash) values (:id,:login,:hash) on conflict (login) do nothing")
-                    .param("id", UUID.randomUUID()).param("login", login).param("hash", encoder.encode(password)).update();
+            db.sql("insert into account(id, login, password_hash, curator) values (:id,:login,:hash,:curator) on conflict (login) do update set curator=excluded.curator")
+                    .param("id", UUID.randomUUID()).param("login", login).param("hash", encoder.encode(password)).param("curator", curator).update();
         };
     }
 }

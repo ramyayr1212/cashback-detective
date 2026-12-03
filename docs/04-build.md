@@ -49,3 +49,37 @@ Compose pins PostgreSQL 17.12 by tag and digest, publishes only to loopback and 
 - `sh -n mvnw`, wrapper version smoke test in temporary storage, Node and npm version and engine checks, and Git ignore checks ran successfully. Initial sandboxed artifact download failed DNS resolution. The escalated download initially found no wrapper SHA-512 sidecar, then used the available published checksums. The smoke test used Java 26, so Java 21 verification, Docker engine and Compose checks remain open.
 
 No application was compiled, tested or started in Milestone 4.1 so far. There is no local application URL yet.
+
+## Milestone 4.2 · Backend development
+
+### Implemented backend slice
+
+Spring Boot 3.5.16 runs on Java 21. Flyway migrations provision accounts, cards, statement uploads and source rows, ledger entries and immutable revisions, plus minimal audit events. Spring JDBC keeps SQL, composite ownership constraints and transaction boundaries explicit. The backend implements JSON session and CSRF handling, card creation and listing, multipart imports, preview and confirmation, ledger lists and corrections, and reauthenticated deletion.
+
+Import is asynchronous. A database row lock claims one queued job at a time. The transaction is rolled back on interruption, so a job can be retried with its staged file. Input is bounded and placed under a private generated filename. The raw file is removed after parsing commits, including failed imports. Expired drafts and orphaned uploads are swept. Exact repeats use a card-scoped keyed digest. Matching references can share an existing ledger record only when the normalized original values agree. Ambiguous overlap is held for review and a user may explicitly confirm a distinct row. Ledger amounts use BigDecimal and NUMERIC(19,2). Purchases are positive and cashback and refund credits are negative.
+
+### Supported input contract
+
+Use synthetic INR data. Columns, in order, are `posted_on,purchase_on,description,amount,kind,reference`. Purchase date and reference may be empty. Posted and purchase dates use ISO format, amounts allow up to two decimal places, and kinds are PURCHASE, CASHBACK_CREDIT, REFUND_CREDIT, REVERSAL and OTHER. Supported format variants in this milestone are UTF-8 RFC 4180 CSV, XLSX with one sheet and ISO date strings, and a text PDF with the same pipe-delimited header on each page. Example synthetic row:
+
+```text
+2026-11-09,2026-11-08,Synthetic Books,100.10,PURCHASE,demo_1
+```
+
+The PDF layout has only been verified with a generated fixture. No issuer layout was inferred. The current Excel scope is XLSX. Scans, encrypted PDFs, workbook formula cells, macros and indirect external links are outside the supported input contract. Unparseable rows require correction or exclusion. An excluded row prevents a complete coverage assertion.
+
+### Local API workflow
+
+1. GET `/api/v1/session`, retain the session cookie and set the returned CSRF token in its named header for the login POST. After login, refresh the token.
+2. POST `/api/v1/cards` with a SYNTHETIC product key and nickname. POST multipart `file` to `/api/v1/cards/{card}/statements`, optionally supplying both coverage dates. Poll the statement URL and list its rows once it reaches PREVIEW.
+3. PATCH a row with the latest statement revision and a corrected entry or exclusion. POST `/api/v1/statements/{id}/confirm` with that revision and optional `coverageComplete`. If an overlap is uncertain, correct or exclude it, or provide explicitly confirmed `distinctRows`.
+4. Query `/api/v1/cards/{card}/transactions`. Corrections use the current transaction revision and a reason. Lists currently use UUID cursors and filter transactions by date bounds.
+5. DELETE an unconfirmed statement to discard it. DELETE a confirmed statement or a card with a JSON `password` for reauthentication and a CSRF token. Deletion completes synchronously with 204. A confirmed statement whose original row is referenced by another import returns a conflict; card-level deletion removes the full ledger and historical revisions.
+
+### Observed verification
+
+On December 4, 2026, `CASHBACK_RUN_DB_TESTS=1 scripts/with-java21 ./mvnw -B -ntp clean verify` passed with 10 tests, zero failures, zero errors and zero skips. Five parser cases covered CSV/XLSX/PDF, decimal preservation, masking, formula rejection, invalid rows and row limits. Five Spring/PostgreSQL cases covered CSRF, ownership, format rejection, quarantine cleanup, review revisions, exact and ambiguous duplicate handling, and deletion with reauthentication. Integration tests create and remove a dedicated synthetic schema. A packaged-JAR smoke test applied both migrations on loopback and observed HTTP 200 for session state and 401 for anonymous card access. The smoke server was stopped afterward. PostgreSQL remains available in Compose.
+
+### Boundaries for subsequent milestones
+
+Milestone 4.2 implements the import and ledger foundations. Rule configuration and cashback calculations belong to 4.3. Refund matching, dashboards, complaint drafts, reports, account deletion jobs, frontend, and monthly reconciliation remain pending. The backend has no issuer rules or real document fixtures. Parser limits cover size, rows, page count, PDF output and XLSX expansion. Strong process isolation and public-facing abuse controls remain necessary before hosted private-data intake. Local Compose credentials are for development; a hosted database requires a separate least-privilege application role.

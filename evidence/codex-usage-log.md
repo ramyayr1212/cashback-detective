@@ -74,6 +74,14 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Observed** — Project launcher ran java/javac 21.0.13.1 and Maven 3.9.16 on Temurin. Default Java 26.0.1, Node 26.13.1 and npm 11.20.0 were unchanged. Docker Desktop 4.101.0 was user-reported. Observed Engine 29.10.1 arm64, context desktop-linux and Compose v5.8.1.
 - **Recovery** — User completed vendor installers after the Homebrew Fontconfig failure. Shell PATH initially lacked Docker and the sandbox blocked the socket. Used the app-bundle CLI and approved execution. Verified the pinned PostgreSQL 17.12 pull, quiet Compose validation, healthy start and authenticated SQL returning the expected database and value 1. Local credentials were generated in an ignored owner-only file.
 
+## December 4, 2026 · Milestone 4.2 backend development
+
+- **Actual prompt excerpts** — “Implement the Spring Boot backend according to the approved architecture and API design.” “Use synthetic financial data only. Do not invent issuer cashback rules.” “Wait for my approval before starting Milestone 4.3.”
+- **Model and effort** — GPT-6 family identified. Exact variant and reasoning effort unavailable. No override selected.
+- **Tools and decisions** — Verified Temurin, Maven, Docker and PostgreSQL before starting the backend. Used Maven to resolve dependencies and build, Spring JDBC and Flyway for database work, and MockMvc on a real PostgreSQL test schema for API checking. Used private file quarantine, exact decimal persistence and card-scoped keyed digest deduplication. See [Build guide](../docs/04-build.md#milestone-42--backend-development).
+- **Observed verification** — Dependency resolution and Java 21 compilation passed. The final clean verification ran 10 tests, with 0 failures, 0 errors and 0 skips. A separate packaged-JAR smoke test applied both migrations and confirmed session HTTP 200 and unauthenticated cards HTTP 401. The test server was stopped and PostgreSQL remained running.
+- **Limitations** — Only synthetic inputs were exercised. Issuer rules and calculation, refund matching, frontend and hosting are pending. No Stage 4.3 work started.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

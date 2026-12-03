@@ -4,7 +4,7 @@ Build a web application for reconciling credit card cashback and refunds. The pr
 
 ## Lifecycle
 
-- Stages 1–3 are approved. [Milestone 4.1 environment setup](docs/04-build.md) is verified. The user authorized Milestone 4.2 backend development. Obtain approval before installing additional system software or starting Milestone 4.3.
+- Stages 1–3 are approved. [Milestone 4.1 environment setup](docs/04-build.md) is verified. Milestone 4.2 provides the import and ledger API. Obtain approval before installing additional system software or starting Milestone 4.3.
 - Add the official eight stage names and definitions when the user supplies them. Record approvals and decisions in the evidence pack.
 - Keep commits focused and document architecture, tests, security and deployment as the project advances.
 

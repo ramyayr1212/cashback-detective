@@ -1,0 +1,46 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        secure: true
+        same-site: lax
+spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:}
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:${POSTGRES_HOST_PORT:5432}/${POSTGRES_DB:cashback_detective}
+    username: ${POSTGRES_USER:cashback_detective}
+    password: ${POSTGRES_PASSWORD}
+  servlet:
+    multipart:
+      max-file-size: 10000000B
+      max-request-size: 10100000B
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+cashback:
+  data-dir: ${CASHBACK_DATA_DIR:./local-data}
+  max-upload-bytes: ${CASHBACK_MAX_UPLOAD_BYTES:10000000}
+  max-import-rows: ${CASHBACK_MAX_IMPORT_ROWS:1000}
+  local-login: ${CASHBACK_LOCAL_LOGIN:}
+  local-password: ${CASHBACK_LOCAL_PASSWORD:}
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false

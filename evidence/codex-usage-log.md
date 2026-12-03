@@ -34,6 +34,14 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Deferrable** — Global Maven, native PostgreSQL and `psql`, a Python upgrade and hosted deployment. No software was installed.
 - **Verification** — Required files were present. Inspected the project content and both ignored local screenshots, which show prior Stage 1 summaries. The commit review uses an explicit file list and checks it for credential and card-number patterns. No financial statements were found in the reviewed workspace files. Application tests were not run.
 
+## December 3, 2026 · Stage 2 planning
+
+- **Actual prompt excerpts** — “Once these tasks are successfully completed, proceed to Stage 2: Plan.” “Prioritize accurate cashback and refund reconciliation, simplicity, privacy and completion within one month.” “Wait for my approval before proceeding to Stage 3.”
+- **Model and effort** — GPT-6 family reported by the session. Exact variant and reasoning effort unknown. Used the configured model without an override. The reason for that configuration is unknown.
+- **Stage 1 gate** — Reviewed the staged inventory, passed the credential/card-number pattern scan and created root commit `47e830d5a19894a1e0eeb8315c9b6c8cd0eba464`. Git status was clean on `main`. The existing repository needed no reinitialization. Git inferred the local author identity.
+- **Outcome** — Authored the [Stage 2 plan](../docs/02-plan.md) and updated the README and project instructions. Used an issuer-specific scope, a synthetic vertical slice, explicit uncertainty and a reproducible local release as planning decisions. Git metadata identifies the separate commit containing this entry.
+- **Verification and approval** — Documentation review only. No software installed, issuer rules encoded, application implemented, tests run or deployment performed. Stage 3 approval is pending.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

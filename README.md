@@ -8,9 +8,10 @@ Cashback Detective is a planned web application that checks imported credit card
 
 ## Project status
 
-The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is due January 2, 2027. Stage 1 documentation is ready for review. Implementation and further lifecycle work require user approval.
+The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is due January 2, 2027. Stage 1 is approved and committed. Stage 2 planning is ready for review. Stage 3, software installation and implementation require user approval.
 
 - [Stage 1 brief, Mac audit and recommended stack](docs/01-understand.md)
+- [Stage 2 roadmap and release plan](docs/02-plan.md)
 - [Project instructions](AGENTS.md)
 - [Codex usage log](evidence/codex-usage-log.md)
 - [Evidence entry template](docs/evidence/template.md)

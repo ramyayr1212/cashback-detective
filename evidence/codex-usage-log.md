@@ -134,6 +134,15 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Observed final results** — Clean production build, type checking and lint passed. Backend 60 passed, packaged browser 10 passed, Vite browser 8 passed. Zero final failures or skips. The resolved Maven advisories declined from 24 to three after patch updates. npm audit returned zero findings. Packaged application resource and local-secret checks passed.
 - **Evidence and approval** — [Security test cases, findings and remaining deployment gates](../docs/05-security-testing.md). Only local synthetic workflows were exercised. Approval for the next milestone is pending.
 
+## December 4, 2026 · Milestone 5.3 accessibility, cross-browser and responsive testing
+
+- **Actual prompt excerpts** — “Proceed to Milestone 5.3 — Accessibility, Cross-Browser and Responsive UI Testing only.” “Do not skip or weaken existing tests.” “Do not claim full WCAG compliance based solely on automated tests.”
+- **Model and effort** — GPT-6 family identified in the session. Exact variant and reasoning effort unavailable. No model override selected.
+- **Actions** — Reviewed the design, implementation and Milestones 4.5 and 5.2 evidence. Installed the Playwright Firefox and WebKit binaries in a temporary cache and reused installed Chrome. Ran a bounded PostgreSQL-backed production build and sequential browser checks under temporary macOS idle-sleep protection.
+- **Reproduction and fixes** — An isolated test reproduced Escape leaving mobile navigation open. Added dismissal and focus restoration, including on same-route activation. Added expanded state and restored focus after cancelling inline card deletion. An early Vite attempt exposed an empty base URL and was corrected in Playwright configuration. Firefox startup recovered with an owner-only temporary app-data directory, and WebKit keyboard checks used the macOS full-traversal key combination.
+- **Observed results** — Backend 60 passed, packaged Chrome 17, Firefox 17, WebKit 17 and Vite Chrome 15. No final failures or skips. Frontend type checking, lint and production build passed. All five widths passed in each packaged browser. Scoped axe found zero violations. Captured 15 actual synthetic dashboard screenshots in the ignored evidence directory.
+- **Limitations and approval** — Native Safari, screen-reader use and physical mobile devices were outside the executed coverage. [Results and reproduction](../docs/05-accessibility-testing.md). Approval for the next milestone is pending.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

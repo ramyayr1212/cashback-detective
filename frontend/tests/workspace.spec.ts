@@ -7,6 +7,10 @@ import { resolve } from 'node:path';
 const label = 'Harbor · Synthetic demo';
 const unverified = 'Unverified policy · Synthetic data';
 const evidence = resolve('../evidence/screenshots');
+const evidencePrefix = process.env.CASHBACK_EVIDENCE_PREFIX ?? 'milestone-4.4';
+if (!/^milestone-[0-9]+\.[0-9]+$/.test(evidencePrefix)) {
+  throw new Error('CASHBACK_EVIDENCE_PREFIX must use the milestone-N.N format.');
+}
 const credentialPath = process.env.CASHBACK_TEST_CREDENTIAL_FILE;
 type Credentials = { login: string; password: string };
 
@@ -183,7 +187,7 @@ test.describe('published synthetic data', () => {
     expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations).toEqual([]);
     if (process.env.CASHBACK_CAPTURE_EVIDENCE === '1') {
       await mkdir(evidence, { recursive: true });
-      await page.screenshot({ path: resolve(evidence, 'milestone-4.4-dashboard-desktop.png') });
+      await page.screenshot({ path: resolve(evidence, evidencePrefix + '-dashboard-desktop.png') });
     }
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -192,7 +196,7 @@ test.describe('published synthetic data', () => {
     await expect(page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Refunds' })).toBeVisible();
     await page.getByRole('button', { name: 'Close navigation' }).click();
     expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations).toEqual([]);
-    if (process.env.CASHBACK_CAPTURE_EVIDENCE === '1') await page.screenshot({ path: resolve(evidence, 'milestone-4.4-dashboard-mobile.png'), fullPage: true });
+    if (process.env.CASHBACK_CAPTURE_EVIDENCE === '1') await page.screenshot({ path: resolve(evidence, evidencePrefix + '-dashboard-mobile.png'), fullPage: true });
     await page.setViewportSize({ width: 320, height: 720 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });

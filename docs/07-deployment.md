@@ -111,7 +111,7 @@ This post-publication receipt is stored in the original local repository. The pu
 
 ## Milestone 7.3 | Runnable competition release
 
-The proposed annotated tag is `v1.0.0`. Prepare it on the publication copy as a descendant of the already published `main`. Keep the source repository, local evidence and private commit mapping outside the publishable scope. The [release notes and walkthrough](07-release-notes.md) are included in the source archive. The downloadable JAR is taken from the independently running Compose app. The artifact manifest records SHA-256 for the JAR and the versioned source archive.
+The annotated release tag is `v1.0.0`. It was prepared on the publication copy as a descendant of the previously published `main`. Keep the source repository, local evidence and private commit mapping outside the publishable scope. The [release notes and walkthrough](07-release-notes.md) are included in the source archive. The downloadable JAR is taken from the independently running Compose app. The artifact manifest records SHA-256 for the JAR and the versioned source archive.
 
 ### Platform verification
 
@@ -133,4 +133,16 @@ The manifest inspection covered the Node builder, Temurin JDK and JRE, and Postg
 - Extracted the executable JAR from the independently running application. It matched the prior verified JAR byte for byte. ZIP integrity, the React payload and checks for generated secret values, local identity markers and private document paths passed. Captured local synthetic dashboard and import screenshots. Removed the disposable project, fresh database volume and temporary checkout.
 - Docker Scout 1.28.0 required authentication before producing findings for either image. The open Spring advisories remain tracked. The unchanged application source retains the 90-pass Milestone 7.1 backend record. This run did not repeat that suite.
 
-The proposed tag, checksums and downloadable files are staged locally pending approval. No tag, release, source update or downloadable artifact has been uploaded during this milestone.
+### Verified GitHub release
+
+[Cashback Detective v1.0.0](https://github.com/ramyayr1212/cashback-detective/releases/tag/v1.0.0) was published on December 4, 2026. The authenticated account was verified as `ramyayr1212`. GitHub accepted the normal fast-forward of `main` from `e06fa04` and the annotated `v1.0.0` tag in an atomic push. Unauthenticated checks confirmed that public `main` and the peeled tag point to `9adf812e1ee59c62d2a4a7778138461d9ba05f25`. The annotated tag object is `35bab27ad04b7cf10dbe8f726984135961dc976e`.
+
+| Public download | Bytes | Independently verified SHA-256 |
+| --- | ---: | --- |
+| `cashback-detective-v1.0.0-source.tar.gz` | 261702 | `8762ae50ab3f4a0c78430bb83abca6f702e8ccf8a9de0c224331129d1e3945f9` |
+| `cashback-detective-v1.0.0.jar` | 53461772 | `e4585f9db87fd603eede6db92e577cc6a3408678420b7517bff8a3f5c57721a5` |
+| `SHA256SUMS` | 202 | `f329498777284d82b1415c9530beb756542b2de317d763b3211ae0e1d6ea64ca` |
+
+All three files were downloaded independently without credentials. The downloaded checksum manifest also validated both artifacts. The public rendered README and tagged installation instructions were accessible. The tag and asset names carry the competition version. The executable JAR retains its existing internal Maven version `0.1.0-SNAPSHOT`. Platform limits and unresolved image scanning and Spring advisories remain as documented above. The app was kept on loopback.
+
+This receipt is recorded locally to keep the public release at the approved commit. No private evidence or private commit mapping was uploaded.

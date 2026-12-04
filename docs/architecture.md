@@ -11,7 +11,7 @@
 | Reconciliation module | Build immutable input snapshots, compute results in Java decimal arithmetic and publish explanations. Accept manual and monthly triggers through the same service. |
 | Reporting module | Query results and generate masked exports and editable complaint text on demand. |
 | PostgreSQL + Flyway | Persist data, provenance, job state and audit events. Enforce ownership relationships, uniqueness and transactional consistency. |
-| Private local volume | Temporary original uploads with expiry and repository-external storage. No public URL. |
+| Private temporary storage | Local profile quarantine holds uploads with expiry outside the repository. The synthetic Compose profile uses bounded temporary storage and accepts bundled fixtures only. |
 
 ```mermaid
 flowchart LR
@@ -57,7 +57,7 @@ sequenceDiagram
   UI-->>User: Review evidence and export draft
 ```
 
-Claims use PostgreSQL row locks and expiring leases. Reclaim expired jobs and make publication idempotent. Each card and reconciliation horizon has one currently published successful run. Dashboard totals consume one compatible result snapshot per card and horizon, never historical revisions together. Scheduled jobs use the same snapshot and publication workflow as manual runs. Local development uses Compose for PostgreSQL. The packaged release serves the UI from Spring Boot; production TLS terminates at a reverse proxy.
+Import workers claim queued rows with PostgreSQL row locks. Reconciliation uses transactions, card locks and idempotent publication. The monthly scheduler records due slots and execution attempts in PostgreSQL. Each card and reconciliation horizon has one currently published successful run. Dashboard totals consume one compatible result snapshot per card and horizon, never historical revisions together. Scheduled jobs use the same snapshot and publication workflow as manual runs. Local development uses Compose for PostgreSQL. The packaged release serves the UI from Spring Boot. The loopback Compose release gives PostgreSQL a private internal network and gives the app a restricted database role. A hosted release requires a TLS reverse proxy. See the [deployment configuration](07-deployment.md).
 
 ## Fit for one developer
 

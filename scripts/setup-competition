@@ -1,0 +1,54 @@
+#!/bin/sh
+set -eu
+umask 077
+
+cd -P "$(dirname "$0")/.."
+if [ -e .env.competition ] || [ -L .env.competition ]; then
+    printf '%s\n' 'Existing .env.competition preserved. Keep the credentials that match its database volume.'
+    exit 0
+fi
+
+command -v openssl >/dev/null || { printf '%s\n' 'OpenSSL is required.' >&2; exit 1; }
+secret_dir=${1:-"$PWD/.demo-secrets"}
+case "$secret_dir" in
+    /*) ;;
+    *) secret_dir="$PWD/$secret_dir" ;;
+esac
+name=$(basename "$secret_dir")
+case "$name" in
+    .|..) printf '%s\n' 'Choose a new named directory.' >&2; exit 1 ;;
+esac
+parent=$(cd -P "$(dirname "$secret_dir")" && pwd)
+secret_dir="$parent/$name"
+case "$secret_dir" in
+    *[![:alnum:]_./\ -]*)
+        printf '%s\n' 'Use a secret directory containing only letters, digits, spaces, periods, hyphens, underscores and slashes.' >&2
+        exit 1 ;;
+esac
+case "$secret_dir" in
+    "$PWD/.demo-secrets") ;;
+    "$PWD"/*)
+        printf '%s\n' 'Use the ignored .demo-secrets directory or a directory outside this checkout.' >&2
+        exit 1 ;;
+esac
+admin=$(openssl rand -hex 24)
+app=$(openssl rand -hex 24)
+if ! mkdir -m 0700 "$secret_dir"; then
+    printf '%s\n' 'Choose a new directory or recover the existing configuration. Existing secrets were preserved.' >&2
+    exit 1
+fi
+printf '%s' "$admin" > "$secret_dir/db-admin"
+printf '%s' "$app" > "$secret_dir/db-app"
+chmod 0444 "$secret_dir/db-admin" "$secret_dir/db-app"
+unset admin app
+
+# Compose reads these paths as literal strings. Only the directory owner can traverse the secret directory.
+(
+    set -C
+    {
+        printf 'DEMO_HTTP_PORT=8088\n'
+        printf "DEMO_DB_ADMIN_SECRET_FILE='%s/db-admin'\n" "$secret_dir"
+        printf "DEMO_DB_APP_SECRET_FILE='%s/db-app'\n" "$secret_dir"
+    } > .env.competition
+)
+printf '%s\n' 'Created .env.competition and private database secret files.'

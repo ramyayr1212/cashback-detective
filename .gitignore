@@ -63,3 +63,6 @@ __pycache__/
 !**/src/main/resources/db/migration/*.sql
 
 /.demo-secrets/
+
+# Private publication candidate and original-to-public commit mapping
+/.publication/

@@ -6,18 +6,10 @@ The Compose stack runs the packaged React frontend and Spring Boot API on one or
 
 ### Start and verify
 
-Use Docker Desktop with Docker Compose and run these commands from the repository root. The build fetches pinned base images and locked build inputs over HTTPS. Set up the environment file once per database volume. The shell commands below generate distinct secrets without printing them. Keep the parent directory at mode 0700. Read-only secret files inside that private directory are readable by the non-root container UID when Compose mounts only those files. If the directory or one credential was lost, recover the matching credentials for the existing volume before restarting.
+Use Docker Engine with Compose v2 or Docker Desktop, Git and OpenSSL. Run from the repository root. The setup script creates an ignored environment file and two independent random secrets in a private directory. It preserves an existing configuration.
 
 ```sh
-umask 077
-[ -e .env.competition ] || cp .env.competition.example .env.competition
-chmod 600 .env.competition
-install -d -m 0700 .demo-secrets
-if [ ! -e .demo-secrets/db-admin ] && [ ! -e .demo-secrets/db-app ]; then
-  openssl rand -hex 24 | tr -d '\n' > .demo-secrets/db-admin
-  openssl rand -hex 24 | tr -d '\n' > .demo-secrets/db-app
-  chmod 0444 .demo-secrets/db-admin .demo-secrets/db-app
-fi
+scripts/setup-competition
 docker compose --env-file .env.competition -f compose.demo.yaml config --quiet
 docker compose --env-file .env.competition -f compose.demo.yaml build
 docker compose --env-file .env.competition -f compose.demo.yaml up -d --wait --wait-timeout 120
@@ -36,9 +28,10 @@ The database volume persists across shutdown and restart. For a full wipe of thi
 ### Reproduce the local arm64 OCI artifact
 
 ```sh
+mkdir -p target
 docker buildx build --no-cache --platform linux/arm64 --provenance=false \
   --build-arg SOURCE_DATE_EPOCH=1796342400 \
-  --output type=oci,dest=/tmp/cashback-detective-arm64.tar,rewrite-timestamp=true .
+  --output type=oci,dest=target/cashback-detective-arm64.tar,rewrite-timestamp=true .
 ```
 
 This export stays local. The base images use digest pins, and the production build uses the Maven Wrapper checksum and npm lockfile. The comparison used timestamp normalization and excluded generated provenance metadata from the reproducibility comparison. Other architectures and future package repository changes remain outside the measured scope. [Docker timestamp normalization](https://docs.docker.com/build/exporters/image-registry/)
@@ -80,6 +73,27 @@ Before any public release, configure a TLS-terminating proxy with trusted forwar
 | Runtime controls | Both containers were healthy after restoring the default polling settings. All seven Flyway migrations succeeded. The app ran as UID/GID 10001 on a read-only root, with dropped capabilities and no privilege escalation. The database role lacked superuser, database creation, role creation and replication privileges. PostgreSQL had no published port and its network was internal. |
 | Publication hygiene | A review at the packaging commit covered 259 reachable historical blobs. It found no unexpected document paths, configured credential matches, tracked secret indicators or probable card numbers under the patterns used. The image metadata and application JAR passed the local-secret checks. This scan is limited to the repository and observed artifact, and is separate from vulnerability scanning. |
 
-Docker Desktop stalled on mounts from the Mac Downloads directory during the first attempts. The working deployment uses the same private file secrets from a Docker-shared, owner-only directory under `/private/tmp`. Set the two `*_SECRET_FILE` paths in `.env.competition` to a persistent Docker-shared private location for continued use across Mac restarts. Preserve the credentials that match the existing volume. Compose's environment-backed secrets are incompatible with this read-only service configuration. The release keeps the read-only runtime and uses file mounts. Earlier trial containers were removed without deleting database volumes.
+If Docker Desktop stalls on a file mount, choose a new directory inside a Docker-shared, private location. On a fresh checkout, supply that directory as the argument to `scripts/setup-competition`. For an existing volume, copy the matching credentials to the new location before updating the two `*_SECRET_FILE` entries. The parent directory should remain owner-only. The initial Mac verification used this approach when its Downloads directory stalled. Earlier trial containers were removed without deleting database volumes.
 
-Git currently infers the author and committer identities from the workstation. Before publishing, confirm the identity that should appear publicly and explicitly set the approved values for this repository. Existing history remains unchanged.
+Existing local commits retain the author and committer metadata recorded when they were created. The publication history procedure below applies only to the separate release candidate.
+
+## Milestone 7.2 | GitHub preparation
+
+The proposed publication is the public `cashback-detective` repository on GitHub with default branch `main`. Scope is the committed application source, reviewed synthetic fixtures and text evidence reachable from `main`. Local environment files, original financial documents, screenshots and private Codex refs are excluded from that scope. The repository-local author and committer use the approved name and GitHub noreply address. The planned owner is `ramyayr1212` and MIT is approved. Public creation and push require final approval.
+
+### Publication identity correction
+
+The original local history is retained. In the separate publication copy, an owner-approved correction replaces only the exact inferred workstation identity in author and committer fields. Commit order, parent topology, messages, author and committer timestamps, timezones and file trees are preserved. The publication commit IDs therefore differ. The old-to-new mapping and equivalence report are maintained privately as competition evidence. This history correction is disclosed here without republishing the old email.
+
+### Portable setup verification
+
+A disposable local clone started with no development environment file, competition environment file, database volume or copied credentials. The setup script generated two independent 48-character secrets, preserved the configuration on a second invocation, and kept the local files ignored. Compose built from that checkout, started both services on its own loopback port and returned HTTP 200 for readiness and the packaged frontend. The disposable checkout, credentials, containers and database volume were removed. The current competition stack was left intact.
+
+### Publication review
+
+- The reachable-history scan found no configured-secret matches, recognized tokens, probable card numbers, unexpected financial file paths, private screenshots or user-specific home directory paths. Email-like content hits were synthetic addresses under `example.invalid`. Historical documentation includes generic Mac tool paths as environment evidence. Public startup instructions use checkout-relative commands.
+- Docker Scout 1.28.0 was available. Both local image scan attempts stopped at Docker account authentication before reporting findings. Image vulnerability scan results remain pending. Spring still lists the fixes for the three tracked 6.2.19 advisories in the enterprise-only 6.2.20 release. Keep the release local and synthetic while the image scan and hosted controls remain open. [XSLT advisory](https://spring.io/security/cve-2026-47884/) · [SSE advisory](https://spring.io/security/cve-2026-59313/) · [Escaped errors advisory](https://spring.io/security/cve-2026-59281/)
+- GitHub CLI was not installed on the verified PATH. For CLI publication, install it through an approved channel and run `gh auth login --hostname github.com --web`, then `gh auth status --hostname github.com`. Complete sign-in in GitHub. [GitHub CLI authentication](https://cli.github.com/manual/gh_auth_login)
+- The user approved MIT, recorded in [LICENSE](../LICENSE). Publication remains pending final approval. [GitHub licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)
+
+After authorized publication, verify the public URL and unauthenticated README and evidence access, the default branch, the remote commit ID and the absence of unexpected files. Publication and those checks are pending.

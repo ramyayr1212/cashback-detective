@@ -24,11 +24,24 @@ The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is
 
 ## Docker competition release
 
-Use the [Milestone 7.1 deployment guide](docs/07-deployment.md) to generate local Compose secrets, build the Java 21 and React image, and start the isolated PostgreSQL stack. The default URL is [http://127.0.0.1:8088/](http://127.0.0.1:8088/). This stack accepts bundled synthetic financial data only.
+Install Docker Engine with Compose v2 or Docker Desktop, Git and OpenSSL. The container build supplies Java and Node.js. From the repository root:
 
-## Local setup
+```sh
+scripts/setup-competition
+docker compose --env-file .env.competition -f compose.demo.yaml up -d --build --wait --wait-timeout 120
+```
 
-Use JDK 21, Node.js and npm, Docker Compose, and the repository's Maven Wrapper. See the [Build guide](docs/04-build.md#manual-installation-and-verification) for Mac-specific setup. If the Docker CLI is missing from PATH on macOS, add `/Applications/Docker.app/Contents/Resources/bin` to the current shell.
+Open [Cashback Detective on loopback](http://127.0.0.1:8088/). Choose **Open synthetic demo**, then **Start synthetic demo**. On **Overview**, select **Feb 2026**. The synthetic cycle shows **₹1,768.00 expected, ₹0.00 credited and ₹1,768.00 potential cashback discrepancy**. This fixture uses fictional rules. The finding is for the billing cycle and does not attribute missing rewards to individual purchases.
+
+- Open cashback evidence to inspect the rate, cap and credit comparison, download a PDF or CSV, or prepare a masked complaint draft for review.
+- Explore full and partial refund findings, filter by status, and configure optional monthly reconciliation.
+- Preview and confirm the bundled statement in **Synthetic demo**. Preview it again to see duplicate prevention. Use **Review demo reset** to reset your visitor workspace.
+
+Stop the stack with `docker compose --env-file .env.competition -f compose.demo.yaml down`. The database volume persists. See the [deployment guide](docs/07-deployment.md) for health checks, secret directory options, troubleshooting and hosting restrictions.
+
+## Local development prerequisites
+
+Use JDK 21, Node.js 20.19.x or 22.12 and later, npm 10 or later, Docker Compose and the Maven Wrapper. Use your Java installation's `JAVA_HOME` if the wrapper helper cannot find JDK 21. See the [build guide](docs/04-build.md#manual-installation-and-verification) for the original Mac setup evidence.
 
 Create an ignored `.env` from `.env.example`, restrict its permissions and fill in a unique database password. For a local sign-in, supply `CASHBACK_LOCAL_LOGIN` and a unique `CASHBACK_LOCAL_PASSWORD` of at least 16 characters. To load the synthetic demo, set `CASHBACK_LOCAL_CURATOR=true` for that account before startup. The local profile seeds the account once and stores a password hash.
 
@@ -50,16 +63,29 @@ Stop the application with **Ctrl+C** in the Java terminal. Run `docker compose d
 
 For frontend development, run the backend with `scripts/with-java21 ./mvnw spring-boot:run`, then run `npm ci` and `npm run dev` in `frontend`. The Vite URL is `http://127.0.0.1:5173/` and proxies the API to port 8080.
 
-Run frontend typecheck, lint and build from `frontend`. To include the PostgreSQL-backed backend tests, set `CASHBACK_RUN_DB_TESTS=1` and run `scripts/with-java21 ./mvnw -B -ntp -Pproduction clean verify` from the root while PostgreSQL is running. See the [Build guide](docs/04-build.md#milestone-45--production-integration) for browser verification and the production artifact boundaries.
+With the competition stack running, run the following from `frontend`. Repeat the browser command with `CASHBACK_BROWSER_ENGINE=firefox` or `webkit` after installing the matching Playwright browser.
 
-## Synthetic competition profile
+```sh
+npm ci
+npm run typecheck
+npm run lint
+npm run build
+npx playwright install chromium
+CASHBACK_SYNTHETIC_DEMO_TEST=1 CASHBACK_PACKAGED_URL=http://127.0.0.1:8088 npm test
+```
 
-The ordinary loopback profile supports sign-in and the curator's synthetic fixture workflow. The separately configured **synthetic-demo** profile creates a disposable workspace per visitor. Its server accepts bundled fictional statements and denies arbitrary uploads. Use a dedicated PostgreSQL database and restricted role with a matching Flyway and JDBC schema prefixed with `demo_`. Supply the database URL and credentials through the environment and use a separate private data directory. Set `SPRING_PROFILES_ACTIVE=synthetic-demo` without `local`. Full local configuration is in the [synthetic profile guide](docs/06-review.md#local-configuration-and-deployment-controls).
+For PostgreSQL-backed backend tests, start the separate development database with `docker compose up -d --wait`, then run `CASHBACK_RUN_DB_TESTS=1 scripts/with-java21 ./mvnw -B -ntp -Pproduction clean verify` from the repository root. See the [Build guide](docs/04-build.md#milestone-45--production-integration) for browser verification and the production artifact boundaries.
 
-Open the loopback URL and choose **Open synthetic demo** → **Start synthetic demo**. Select **Feb 2026** on Overview to see ₹1,768.00 expected, ₹0.00 credited and a ₹1,768.00 potential discrepancy. In **Cashback**, download the PDF and CSV reports. Use **Synthetic demo** to preview and confirm the bundled statement, demonstrate repeat-import handling, and reset the isolated workspace.
+## Architecture and limitations
 
-The profile keeps Secure cookies enabled. A hosted demonstration needs a restricted HTTPS entry and the deployment controls in the [Stage 7 checklist](docs/06-review-completion.md#stage-7-deployment-checklist). No public deployment is part of this release record.
+React and TypeScript render the frontend. Spring Boot serves it alongside the same-origin API and performs deterministic decimal reconciliation. PostgreSQL and Flyway persist the ledger, approved rule versions, evidence and scheduling history. See the [architecture](docs/architecture.md) and [capability traceability](docs/04-traceability.md).
+
+The competition stack creates isolated synthetic workspaces and rejects arbitrary statement uploads at the API. The local development profile supports bounded CSV, XLSX and text-based PDF imports for synthetic testing. Hosted HTTPS and abuse controls, dependency review, historical masking remediation and account erasure remain open. Real Flipkart Axis Bank terms and statement layouts remain unverified.
 
 ## Data handling
 
 Use synthetic financial data in development, tests, CI and demonstrations. Keep real statements, card numbers, generated financial reports and credentials outside the repository. Any issuer rules used for a real card must be verified against official terms for the relevant dates. Complaint drafts stay under the user's control.
+
+## License
+
+[MIT](LICENSE)

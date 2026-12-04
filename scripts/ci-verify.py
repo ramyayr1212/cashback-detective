@@ -104,7 +104,7 @@ def package():
         raise RuntimeError("Run the CI package check from a clean checkout without a local .env file")
     bootstrap_maven()
     with postgres() as env:
-        run(["scripts/with-java21", "./mvnw", "-B", "-ntp", "-Pproduction", "-Dspring.test.mockmvc.print=NONE",
+        run(["scripts/with-java21", "./mvnw", "-B", "-ntp", "-C", "-Pproduction", "-Dspring.test.mockmvc.print=NONE",
              "clean", "verify"], 420, env=dict(env, CASHBACK_RUN_DB_TESTS="1", SPRING_PROFILES_ACTIVE="local",
                                              CASHBACK_LOCAL_LOGIN="", CASHBACK_LOCAL_PASSWORD=""))
     with zipfile.ZipFile(JAR) as jar:

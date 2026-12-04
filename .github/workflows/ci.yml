@@ -17,8 +17,27 @@ env:
   NODE_VERSION: '26.13.1'
 
 jobs:
+  source:
+    name: Source and configuration quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Check tracked files, dependency pins and synthetic Compose configuration
+        run: |
+          python3 scripts/quality_checks.py source
+          python3 scripts/quality_checks.py dependencies
+          python3 scripts/quality_checks.py deployment
+      - name: Lint workflow definitions
+        run: |
+          sh scripts/install-quality-tools.sh actionlint "$RUNNER_TEMP/quality-tools"
+          "$RUNNER_TEMP/quality-tools/actionlint"
+
   verify:
     name: Frontend and backend package
+    needs: source
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -43,7 +62,9 @@ jobs:
           npm run lint
           npm run build
       - name: Run PostgreSQL regression tests and package the frontend
-        run: python3 scripts/ci-verify.py package
+        run: |
+          python3 scripts/ci-verify.py package
+          python3 scripts/quality_checks.py jar target/cashback-detective-0.1.0-SNAPSHOT.jar
       - name: Transfer executable JAR to browser jobs
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -91,13 +112,42 @@ jobs:
           ENGINE: ${{ matrix.engine }}
         run: python3 scripts/ci-verify.py browsers "$ENGINE"
 
+  dependency-audit:
+    name: Resolved dependency vulnerabilities
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: packaged-app
+          path: target
+      - name: Scan npm lockfile and packaged Java dependencies
+        run: |
+          sh scripts/install-quality-tools.sh trivy "$RUNNER_TEMP/quality-tools"
+          python3 scripts/quality_checks.py scan dependencies "$RUNNER_TEMP/quality-tools/trivy" --jar target/cashback-detective-0.1.0-SNAPSHOT.jar
+
   docker:
     name: Synthetic Docker release
+    needs: source
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 19
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
           persist-credentials: false
       - name: Build and check the isolated Compose release
         run: python3 scripts/ci-verify.py docker
+      - name: Scan the two synthetic images
+        run: |
+          sh scripts/install-quality-tools.sh trivy "$RUNNER_TEMP/quality-tools"
+          failed=0
+          for image in cashback-detective:synthetic-local cashback-detective-db:synthetic-local; do
+            if ! python3 scripts/quality_checks.py scan image "$RUNNER_TEMP/quality-tools/trivy" --image "$image"; then
+              failed=1
+            fi
+          done
+          exit "$failed"

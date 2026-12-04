@@ -41,3 +41,28 @@ This matrix compares the [approved requirements](01-understand.md), [release pla
 | Evidence, model records and meaningful Git history | [Usage log](../evidence/codex-usage-log.md), milestone commits and approved stage documentation. | **Partial.** Only observable model information is recorded. Exact model variant, reasoning effort and the remaining official lifecycle definitions were unavailable. |
 | Competition release and hosting | Executable local JAR plus pinned PostgreSQL container. | **Partial.** A globally accessible deployment and production operations gates remain open. |
 | Stage 1 measurement targets | Golden and duplicate/retry tests ran. Scoped access, privacy and browser tests ran. | **Partial.** Five-user usability study, p95 dashboard and import benchmarking, comprehensive vulnerability assessment and backup restore were not performed. |
+
+## Stage 5 verification update
+
+The Stage 4 tables above are the historical Build record. This table supplies the latest status for each of the 16 baseline requirements. **Fully verified** applies to the supported local synthetic scope. **Partially implemented** means at least one approved acceptance criterion remains open. **Blocked by external verification** means issuer evidence is required to close the requirement. Absent deliverables within partial requirements are listed explicitly below. See the [Stage 5 closure report](05-testing-completion.md) and [functional acceptance cases](05-testing.md).
+
+| ID | Stage 5 status | Verification and remaining boundary |
+| --- | --- | --- |
+| F01 | **Blocked by external verification** | Synthetic CSV, XLSX and text PDF parser paths passed. Packaged CSV upload, review, duplicate handling, failure and rollback passed. Representative Flipkart Axis Bank statement layout still needs verification. |
+| F02 | **Fully verified** | Normalized synthetic ledger, correction provenance, both overlap directions, duplicate and rollback cases passed. |
+| F03 | **Blocked by external verification** | Versioned synthetic policy, curator access, effective dates and unverified-rule fallback passed. Issuer activation requires verified terms and effective dates. |
+| F04 | **Partially implemented** | Independent exact results through 5,000 facts and boundary cases passed. Issuer-specific calendars, date bases, cap scope and refund treatment need verified terms and implementation where required. |
+| F05 | **Fully verified** | Exact, partial and excess credits, duplicate prevention and ambiguous whole-credit review passed within supported allocations. The browser and database checks cover the ₹1,768 cycle-level finding. |
+| F06 | **Fully verified** | All four status labels were exercised in packaged browsers. Missing evidence and invalid deadlines withhold an overdue conclusion. |
+| F07 | **Fully verified** | Full and partial refunds, ambiguous links, due-date rules and cross-cycle evidence passed. A corrected purchase date cannot create a false overdue finding. |
+| F08 | **Partially implemented** | Card and cycle filters, totals, chart alternative and evidence drill-down passed at five widths across three browser engines. Direct dashboard status filtering is unimplemented. INR remains the supported currency. |
+| F09 | **Partially implemented** | Backend masked draft and on-screen evidence passed. Downloadable reconciliation reports are unimplemented. |
+| F10 | **Partially implemented** | Manual run, repeat and concurrent idempotency, and recovery tests passed. Monthly scheduler, durable schedule status and notifications are unimplemented. |
+| N01 | **Partially implemented** | Local access controls, reauthentication, scoped deletion, masking and packaging checks passed. Legacy redaction, account lifecycle, retention and verified hosting protections remain open. |
+| N02 | **Partially implemented** | Bounded format, size, interrupted upload, quarantine and malformed input checks passed. Rate limiting, isolation and hosting abuse controls are unimplemented. |
+| N03 | **Fully verified** | Independent decimal fixtures, snapshot consistency, repeat and rollback checks passed in the supported synthetic scope. |
+| N04 | **Partially implemented** | Scoped axe, keyboard and viewport checks passed. Native Safari, real screen-reader verification, and export accessibility remain open. |
+| N05 | **Partially implemented** | Clean packaged build, Flyway through V5, browser matrix and local recovery verified. GitHub Actions, hosted operations, backup restore and target load tests remain open. |
+| N06 | **Fully verified** | Fixtures, reconciliation, test accounts and demos were synthetic. The application uses deterministic calculations and no external AI integration. |
+
+The matrix records six fully verified, eight partially implemented and two blocked baseline requirements. No entire baseline requirement is absent. The explicitly unimplemented acceptance items are downloadable reports, monthly job and scheduling controls, dashboard status filtering, self-service account deletion and password changes, parser isolation and abuse controls, and GitHub Actions CI. Public demo restrictions and hosted data controls also await implementation or verification. The [Stage 6 backlog](05-testing-completion.md#stage-6-improvement-backlog) records their priorities.

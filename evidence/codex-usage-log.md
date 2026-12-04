@@ -152,6 +152,14 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Observed results** — Median confirmation across ten 1,000-row chunks fell from 1,147.61 ms to 806.04 ms. Verified exact cashback totals through 5,000 facts and verified that 10,000 facts reject without a partial publication. The application returned sanitized 503 during a private connection interruption and resumed consistent reads after reconnect. Backend 62 passed, packaged browser 51 passed, Vite browser 15 passed. Zero final test failures or skips.
 - **Evidence and approval** — [Measurements, conditions, limits and verification](../docs/05-performance-testing.md). No hosted capacity claim was made. Approval for the next milestone is pending.
 
+## December 4, 2026 · Milestone 5.5 Stage 5 testing closure
+
+- **Actual prompt excerpts** — “Create a consolidated defect register containing severity, status, reproduction evidence, resolution and regression coverage.” “Resume Milestone 5.5 from exactly where the usage limit interrupted execution.” “Do not repeat successfully completed tests unnecessarily if valid evidence exists for the unchanged code.”
+- **Model and effort** — GPT-6 family identified in the session. Exact variant and reasoning effort unavailable. No model override selected.
+- **Actions and decisions** — Inspected Git, the saved logs and repository code. Reused the 5.4 backend, Chrome, WebKit, Vite and production-build evidence for unchanged application code and test assertions. Reproduced a macOS deny-delete ACL on auto-created Firefox scratch folders and verified a wrapper that precreates the folders inside an owner-only test directory. Reviewed legacy redaction scope and the three remaining Spring advisories without changing dependencies.
+- **Observed results** — Final suite record of 128 executions, zero failures and zero skips. The full packaged Firefox suite passed with the new wrapper. A separate focused browser and SQL check confirmed one synthetic February publication with 1,768.00 expected, 0.00 credited and 1,768.00 difference. The initial SQL proof harness used padded psql output and was corrected to return unaligned tuples. Verified no known disposable schemas, test credentials, quarantine originals or Firefox/WebKit test processes remained.
+- **Evidence and approval** — [Stage 5 closure and defect register](../docs/05-testing-completion.md) and [requirements matrix](../docs/04-traceability.md#stage-5-verification-update). Local synthetic scope only. Stage 6 approval is pending.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

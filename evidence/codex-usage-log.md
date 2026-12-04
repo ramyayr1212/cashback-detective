@@ -143,6 +143,15 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Observed results** — Backend 60 passed, packaged Chrome 17, Firefox 17, WebKit 17 and Vite Chrome 15. No final failures or skips. Frontend type checking, lint and production build passed. All five widths passed in each packaged browser. Scoped axe found zero violations. Captured 15 actual synthetic dashboard screenshots in the ignored evidence directory.
 - **Limitations and approval** — Native Safari, screen-reader use and physical mobile devices were outside the executed coverage. [Results and reproduction](../docs/05-accessibility-testing.md). Approval for the next milestone is pending.
 
+## December 4, 2026 · Milestone 5.4 performance and reliability
+
+- **Actual prompt excerpts** — “Proceed to Milestone 5.4 — Performance and Reliability Testing only.” “Respect configured upload limits.” “Do not fabricate benchmark results or claim production scalability based only on local testing.”
+- **Model and effort** — GPT-6 family identified in the session. Exact variant and reasoning effort unavailable. No model override selected.
+- **Actions** — Reviewed the requirements and earlier tests. Generated deterministic fictional CSVs, measured the local packaged JAR with a temporary PostgreSQL schema, and captured parser-only timings, JVM snapshots, read samples, browser timings, and PostgreSQL plans. Used bounded subprocesses with temporary idle-sleep protection.
+- **Problem and fix** — The per-row overlap check used a sequential scan. Added a targeted partial index and an indexable predicate, preserving distinct decisions in both reference directions. Added a regression test for transactional rollback during statement confirmation. Corrected a regression fixture compilation error and refreshed the benchmark CSRF token after sign-in before rerunning. All browser suites passed. The wrapper then hit a Firefox scratch cleanup error. Removed disposable test credentials and quarantine separately.
+- **Observed results** — Median confirmation across ten 1,000-row chunks fell from 1,147.61 ms to 806.04 ms. Verified exact cashback totals through 5,000 facts and verified that 10,000 facts reject without a partial publication. The application returned sanitized 503 during a private connection interruption and resumed consistent reads after reconnect. Backend 62 passed, packaged browser 51 passed, Vite browser 15 passed. Zero final test failures or skips.
+- **Evidence and approval** — [Measurements, conditions, limits and verification](../docs/05-performance-testing.md). No hosted capacity claim was made. Approval for the next milestone is pending.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

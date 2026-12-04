@@ -1,0 +1,103 @@
+name: Continuous integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '26.13.1'
+
+jobs:
+  verify:
+    name: Frontend and backend package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Check locked frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm run build
+      - name: Run PostgreSQL regression tests and package the frontend
+        run: python3 scripts/ci-verify.py package
+      - name: Transfer executable JAR to browser jobs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: packaged-app
+          path: target/cashback-detective-0.1.0-SNAPSHOT.jar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  browser:
+    name: Packaged browser (${{ matrix.engine }})
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: packaged-app
+          path: target
+      - name: Install locked Playwright browser and system libraries
+        working-directory: frontend
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm ci
+          npx --no-install playwright install --with-deps "$ENGINE"
+      - name: Verify ordinary and synthetic workflows
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: python3 scripts/ci-verify.py browsers "$ENGINE"
+
+  docker:
+    name: Synthetic Docker release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Build and check the isolated Compose release
+        run: python3 scripts/ci-verify.py docker

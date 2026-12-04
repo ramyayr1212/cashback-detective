@@ -8,7 +8,7 @@ Cashback Detective is a planned web application that checks imported credit card
 
 ## Project status
 
-The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is due January 2, 2027. Stage 1 is approved and committed. Stages 1–3 are approved. Milestones 4.1 and 4.2 cover the verified local environment and the Spring Boot import and ledger API. Milestone 4.3 adds synthetic cashback and refund reconciliation and complaint drafts. Milestone 4.4 adds the web workspace. Milestone 4.5 awaits approval.
+The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is due January 2, 2027. Stage 1 is approved and committed. Stages 1–3 are approved. Milestones 4.1 and 4.2 cover the verified local environment and the Spring Boot import and ledger API. Milestone 4.3 adds synthetic cashback and refund reconciliation and complaint drafts. Milestone 4.5 packages the web workspace and API into a single executable JAR. Milestone 4.6 awaits approval.
 
 - [Stage 1 brief, Mac audit and recommended stack](docs/01-understand.md)
 - [Stage 2 roadmap and release plan](docs/02-plan.md)
@@ -20,30 +20,29 @@ The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is
 
 ## Local setup
 
-See the [Build guide](docs/04-build.md#manual-installation-and-verification) for installation and verification. From the repository root use `scripts/with-java21 ./mvnw --version`. Prepare an ignored `.env` from `.env.example` with a random database password, then run `docker compose up -d --wait`. For a synthetic-only local login, set `CASHBACK_LOCAL_LOGIN` and a unique `CASHBACK_LOCAL_PASSWORD` of at least 16 characters in the ignored `.env` before the first boot. The backend creates the account once and stores a password hash.
+Use JDK 21, Node.js and npm, Docker Compose, and the repository's Maven Wrapper. See the [Build guide](docs/04-build.md#manual-installation-and-verification) for Mac-specific setup. If the Docker CLI is missing from PATH on macOS, add `/Applications/Docker.app/Contents/Resources/bin` to the current shell.
+
+Create an ignored `.env` from `.env.example`, restrict its permissions and fill in a unique database password. For a local sign-in, supply `CASHBACK_LOCAL_LOGIN` and a unique `CASHBACK_LOCAL_PASSWORD` of at least 16 characters. To load the synthetic demo, set `CASHBACK_LOCAL_CURATOR=true` for that account before startup. The local profile seeds the account once and stores a password hash.
+
+## Build and start the packaged application
+
+Run from the repository root:
 
 ```sh
-CASHBACK_RUN_DB_TESTS=1 scripts/with-java21 ./mvnw -B -ntp clean verify
+scripts/with-java21 ./mvnw -B -ntp -Pproduction clean package
+docker compose up -d --wait
 scripts/with-java21 java -jar target/cashback-detective-0.1.0-SNAPSHOT.jar
 ```
 
-The default API base is `http://127.0.0.1:8080/api/v1`. See the [Build guide](docs/04-build.md#milestone-42--backend-development) for input schemas and API workflow. On Apple Silicon, add `/Applications/Docker.app/Contents/Resources/bin` to the current shell's PATH if the Docker CLI is unavailable.
+Open [Cashback Detective](http://127.0.0.1:8080/). Spring Boot serves the React UI and API on the same origin. The JAR runs with Java and PostgreSQL. Node and npm are used to build it. Sign in and select **Synthetic demo** → **Load synthetic demo**.
 
-## Start the web workspace
+Stop the application with **Ctrl+C** in the Java terminal. Run `docker compose down` to stop PostgreSQL while retaining the database volume.
 
-Start PostgreSQL and the backend using the commands above. For the synthetic demo, set `CASHBACK_LOCAL_CURATOR=true` in your ignored `.env` before starting the backend.
+## Development and verification
 
-In a separate terminal:
+For frontend development, run the backend with `scripts/with-java21 ./mvnw spring-boot:run`, then run `npm ci` and `npm run dev` in `frontend`. The Vite URL is `http://127.0.0.1:5173/` and proxies the API to port 8080.
 
-```sh
-cd frontend
-npm ci
-npm run dev
-```
-
-Open [the local web workspace](http://127.0.0.1:5173/). Vite proxies `/api` to the loopback backend on port 8080. Sign in with the local account you configured, then choose **Synthetic demo** and **Load synthetic demo**. The preloaded policy is fictional, and the displayed amounts come from the backend.
-
-Run `npm run typecheck`, `npm run lint` and `npm run build` in `frontend`. Browser tests and their local credential-file setup are documented in the [Build guide](docs/04-build.md#milestone-44--frontend-development).
+Run frontend typecheck, lint and build from `frontend`. To include the PostgreSQL-backed backend tests, set `CASHBACK_RUN_DB_TESTS=1` and run `scripts/with-java21 ./mvnw -B -ntp -Pproduction clean verify` from the root while PostgreSQL is running. See the [Build guide](docs/04-build.md#milestone-45--production-integration) for browser verification and the production artifact boundaries.
 
 ## Synthetic reconciliation demo
 

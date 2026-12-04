@@ -148,3 +148,38 @@ On December 4, 2026, frontend type checking, ESLint and the Vite production buil
 The browser suite verified sign-in, expiry, import validation, row correction, duplicate files, card deletion, all four cashback states, refunds, draft copying, and recovery from network and server errors. No horizontal overflow was observed at 390 or 320 pixels. The scoped axe WCAG 2.0/2.1 A/AA audits found zero violations on the landing page and the populated desktop and mobile overview. An earlier audit caught a visible-brand and accessible-name mismatch, which was corrected. Test servers stopped and the isolated browser schema and temporary credentials were removed afterward.
 
 Local screenshots are `evidence/screenshots/milestone-4.4-dashboard-desktop.png` at 1440 × 1050 and `evidence/screenshots/milestone-4.4-dashboard-mobile.png` at 390 × 2639 from a 390 × 844 viewport.
+
+## Milestone 4.5 · Production integration
+
+### Packaging and startup
+
+The Maven `production` profile runs `npm ci` from the committed lockfile, type-checks and builds Vite output under `target/frontend`, then embeds only the HTML shell and generated JavaScript and CSS under `BOOT-INF/classes/web/`. Spring Boot serves the shell from `/` and the fingerprinted assets from `/assets/`. Hash routes survive reload without a server-side catch-all. The root has a revalidation cache policy. Fingerprinted assets have public immutable caching. API responses use the existing session, CSRF and security cache behavior.
+
+The frontend and backend verification commands and the packaged startup and shutdown are in the [README](../README.md#build-and-start-the-packaged-application). The packaged application is at `http://127.0.0.1:8080/`.
+
+### Verification modes
+
+Use the synthetic curator and owner-only credential file described in the Milestone 4.4 browser setup. Start the packaged JAR against a disposable PostgreSQL schema. From `frontend`, set `CASHBACK_PACKAGED_URL=http://127.0.0.1:8080` and run `npm test` to exercise the complete browser suite and packaged-only assertions. Without that variable, the suite uses Vite. `CASHBACK_TEST_VITE_PORT` overrides the development verification port if needed.
+
+Only the public build artifacts are served. Default Spring static resource mappings are disabled. The HTML CSP allows same-origin scripts, styles, images and API connections with frame, object and base restrictions. API and asset responses retain a restrictive CSP. No inline-script exception, source maps, database credential file, or private storage is served or shipped in the JAR.
+
+### Observed verification
+
+On December 4, 2026, two clean production builds on Java 21 and the pinned npm dependencies produced byte-identical JARs. SHA-256 was `a0ba5f05007e27acc39fd7e0882d95e93cc41e1afe4e930c96439c139dcb2607`. The JAR inventory contained the HTML shell and two hashed frontend assets as its only public UI resources. It had no environment files, private-data files, loose financial fixtures or source maps.
+
+| Check | Observed |
+| --- | --- |
+| Frontend typecheck, ESLint and production build | Passed. |
+| Backend clean verification | 25 passed, 0 failed, 0 errors, 0 skipped. |
+| Vite browser regression | 8 passed, 0 failed, 0 skipped. |
+| Isolated packaged accessibility audit | 1 passed in 2.2 seconds overall. The test itself took 954 ms. |
+| Final packaged browser suite | 10 passed, 0 failed, 0 skipped in 6.4 seconds. |
+| Database and demo | Authenticated PostgreSQL 17.12 query verified Flyway V1–V3. The persisted February synthetic cashback finding was POTENTIAL_DISCREPANCY with INR 1,768.00 expected, INR 0.00 credited and INR 1,768.00 difference. |
+
+The packaged browser tests exercised uploads, review and confirmation, the synthetic reconciliation workflow, refunds and complaint drafts. They also verified hash-route reload, same-origin asset and API loading, CSP, cache behavior, HttpOnly and SameSite=Lax session cookies, rejection without CSRF and 404s for attempted private configuration and data paths. The first packaged security test looked for a new Set-Cookie header after the client had already received and stored the session cookie. It now inspects the stored cookie.
+
+### Accessibility timeout diagnosis
+
+The intermittent timeout at AxeBuilder frame evaluation coincided with macOS idle sleep at 13:54:10 IST and a wake at 14:04:11 IST, the same time the test failure was logged. The process check found no orphaned Playwright worker from that run. The existing scoped audit passed once before the resumed investigation and again in a fresh context under a temporary macOS `caffeinate -i` assertion. The isolated run had a 60-second external deadline and the subsequent full suite had a 90-second external deadline. Playwright's 45-second test timeout and every axe assertion were preserved. On macOS, `caffeinate -i npm test` can prevent idle sleep for the duration of a browser run.
+
+The packaged test instance was stopped, and its disposable schema and temporary credentials were removed. The existing PostgreSQL service remained healthy. The verified runtime is local loopback HTTP. Hosted HTTPS, release deployment, report downloads and scheduled reconciliation remain outside this integration. Issuer policies remain unverified.

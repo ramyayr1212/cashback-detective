@@ -99,6 +99,15 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Observed results** — Frontend typecheck, lint and production build passed. Final browser run reported 8 passes, 0 failures and 0 skips. Backend clean verification on Java 21 and PostgreSQL 17.12 reported 25 passes, 0 failures, 0 errors and 0 skips. Scoped landing and desktop/mobile overview axe audits reported zero violations. Verified no horizontal overflow at 390 and 320 pixels. No full accessibility conformance claim was made.
 - **Actual evidence** — Captured local desktop and mobile screenshots of the synthetic dashboard in the Git-ignored evidence folder. See the [Build guide](../docs/04-build.md#milestone-44--frontend-development) for filenames and dimensions. Stopped test servers and removed the disposable browser schema and credentials. Milestone 4.5 approval is pending.
 
+## December 4, 2026 · Milestone 4.5 packaged integration and timeout diagnosis
+
+- **Actual prompt excerpts** — “Integrate the React production build with Spring Boot so that the complete application can run through a single application URL.” “Focus only on resolving this accessibility audit timeout.” “Do not skip, disable or weaken accessibility assertions merely to obtain passing results.”
+- **Model and effort** — GPT-6 family identified in the session. Exact variant and reasoning effort unavailable. No override was selected.
+- **Packaging and tools** — Maven's production profile runs the pinned npm build and embeds an allowlisted UI resource directory. Spring Boot serves the shell, assets and authenticated API on loopback. Verified package inventory with Python ZIP inspection, compared two clean build hashes, ran Maven, Playwright, axe and a PostgreSQL query against a disposable synthetic schema.
+- **Errors and diagnosis** — The initial packaged security assertion expected a fresh Set-Cookie header when the session cookie had already been set. Changed the test to verify stored cookie attributes. A later packaged axe audit crossed a macOS idle-sleep interval from 13:54:10 to 14:04:11 IST and timed out on wake. Used process listings, original logs and the system power log to distinguish host suspension from a page regression. Reran the isolate in a fresh browser context with a 60-second external deadline and the full suite with a 90-second deadline. A temporary idle-sleep assertion covered both executions. No accessibility assertions or Playwright test timeout were changed.
+- **Observed results** — Typecheck, lint and production build passed. The isolated axe test passed in 954 ms. Final packaged browser suite had 10 passes, 0 failures and 0 skips. Vite browser suite had 8 passes, and backend verification had 25 passes, with no failures or skips. Two JAR builds matched byte-for-byte. Authenticated PostgreSQL 17.12 query confirmed Flyway V1–V3 and a persisted synthetic INR 1,768.00 shortfall. The test server, schema and credentials were cleaned up.
+- **Evidence** — [Build and verification record](../docs/04-build.md#milestone-45--production-integration). Milestone 4.6 approval is pending.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

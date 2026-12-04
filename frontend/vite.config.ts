@@ -5,6 +5,7 @@ import tailwind from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwind()],
+  build: { sourcemap: false },
   server: {
     port: 5173,
     strictPort: true,

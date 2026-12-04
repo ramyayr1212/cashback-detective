@@ -25,6 +25,9 @@ spring:
     multipart:
       max-file-size: 10000000B
       max-request-size: 10100000B
+  web:
+    resources:
+      add-mappings: false
   jackson:
     deserialization:
       fail-on-unknown-properties: true

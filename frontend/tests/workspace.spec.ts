@@ -127,6 +127,7 @@ test.describe('published synthetic data', () => {
     await page.getByLabel('Billing cycle').selectOption({ label: 'Feb 2026' });
     await expect(page.getByText('₹1,768', { exact: true })).toHaveCount(2);
     await expect(page.getByRole('heading', { name: 'Refund summary' })).toBeVisible();
+    expect(await page.locator('.expected-bar').first().evaluate(bar => bar.getBoundingClientRect().height)).toBeGreaterThan(0);
     await page.getByText('View chart values').click();
     await expect(page.getByText('Mar 2026 · Expected ₹1,200.00 · Credited ₹600.00')).toBeVisible();
   });

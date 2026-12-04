@@ -14,6 +14,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -62,10 +63,17 @@ class SessionSecurity {
         return http
                 .securityContext(context -> context.securityContextRepository(repository))
                 .authorizeHttpRequests(auth -> auth.requestMatchers("/api/v1/session", "/error").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/assets/**").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/", "/assets/**").permitAll()
                         .anyRequest().authenticated())
                 .logout(logout -> logout.disable())
-                .headers(headers -> headers.contentSecurityPolicy(policy -> policy.policyDirectives(
-                        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")))
+                .headers(headers -> headers.addHeaderWriter((request, response) -> {
+                    String policy = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+                    if (request.getRequestURI().equals(request.getContextPath() + "/")) {
+                        policy += "; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'";
+                    }
+                    response.setHeader("Content-Security-Policy", policy);
+                }))
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, error) ->
                                 writeProblem(response, request, mapper, HttpStatus.UNAUTHORIZED, "AUTH_REQUIRED"))

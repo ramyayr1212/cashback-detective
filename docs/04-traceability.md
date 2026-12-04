@@ -119,3 +119,13 @@ The baseline count remains nine fully verified, five partially implemented and t
 | **Unimplemented acceptance items** | Within N01, N02, N04 and N05 | Whole-account erasure, historical masking remediation, process-level parser isolation, hosted abuse controls, accessible PDF tagging, GitHub Actions CI and hosted release verification. No complete baseline requirement is absent. |
 
 Coverage stays at nine fully verified, five partial and two externally blocked baseline requirements. See [Stage 6 closure and release readiness](06-review-completion.md).
+
+## Stage 7.1 release packaging
+
+| Requirement | Status | Milestone 7.1 evidence |
+| --- | --- | --- |
+| F02, F05–F10, N06 | Fully verified within the synthetic scope | The Compose-packaged application passed the demo workflow in Chrome, Firefox and WebKit, including the February result, both report downloads and scheduled execution recovery. |
+| N01, N02 | Partially implemented | The loopback release verified non-root, read-only application execution, database role and network isolation, private mounts and synthetic upload restrictions. The Stage 6 real-data and hosted safeguards remain open. |
+| N05 | Partially implemented | Local image packaging, startup, health, migration and restart recovery verified. Hosted HTTPS and operations, CI, and independent hosted restore remain open. |
+
+Baseline coverage stays at nine fully verified, five partial and two externally blocked requirements. See [the deployment verification](07-deployment.md#verification).

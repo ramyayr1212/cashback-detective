@@ -8,19 +8,23 @@ Cashback Detective checks imported credit card statements for potential missing 
 
 ## Project status
 
-The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is due January 2, 2027. Stage 6 is closed for the locally verified synthetic scope. See the [Stage 6 completion report](docs/06-review-completion.md) for verified features, remaining risks and the Stage 7 checklist. Hosted deployment and real financial-data use remain gated.
+The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is due January 2, 2027. Milestone 7.1 verified release packaging and loopback deployment for the synthetic competition scope. See the [Stage 6 completion report](docs/06-review-completion.md) for verified features, remaining risks and the Stage 7 checklist. Hosted deployment and real financial-data use remain gated.
 
 - [Stage 1 brief, Mac audit and recommended stack](docs/01-understand.md)
 - [Stage 2 roadmap and release plan](docs/02-plan.md)
 - [Stage 3 design and requirement traceability](docs/03-design.md)
 - [Stage 4 build and verification](docs/04-build.md)
 - [Stage 4 completion report](docs/04-completion.md)
-- [Requirements traceability through Stage 6](docs/04-traceability.md#stage-6-closure)
+- [Requirements traceability](docs/04-traceability.md)
 - [Stage 5 testing closure](docs/05-testing-completion.md)
 - [Stage 6 feature and verification record](docs/06-review.md)
 - [Project instructions](AGENTS.md)
 - [Codex usage log](evidence/codex-usage-log.md)
 - [Evidence entry template](docs/evidence/template.md)
+
+## Docker competition release
+
+Use the [Milestone 7.1 deployment guide](docs/07-deployment.md) to generate local Compose secrets, build the Java 21 and React image, and start the isolated PostgreSQL stack. The default URL is [http://127.0.0.1:8088/](http://127.0.0.1:8088/). This stack accepts bundled synthetic financial data only.
 
 ## Local setup
 

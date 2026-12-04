@@ -172,3 +172,13 @@ N05 remains partial. Hosted run 47386292188 verified frontend checks and safe sy
 ### Milestone 8.1 hosted verification complete
 
 N05 remains partial overall, with the CI acceptance item now verified. [Hosted run 47387270826](https://github.com/ramyayr1212/cashback-detective/actions/runs/47387270826) passed all five jobs and 153 tests. It covered Java 21 and PostgreSQL, frontend checks, packaged ordinary and synthetic browser workflows, and the loopback Docker release. The three browser engines each verified the February ₹1,768 result. Hosted application operation, additional host-platform checks and image vulnerability scanning remain open. Baseline coverage is unchanged. See the [CI closure record](08-automation.md#successful-hosted-verification-and-milestone-81-closure).
+
+## Stage 8.2 quality and security automation
+
+| Requirement | Status | Milestone 8.2 evidence |
+| --- | --- | --- |
+| N05 | Partially implemented | Source, dependency, workflow, package and public release verification are prepared and locally verified. The new GitHub-hosted jobs await approved publication. |
+| N01, N02 | Partially implemented | Tracked source and synthetic Compose gates passed. Free dependency and image scanning returned blocking advisories. Hosted and real-data controls remain open. |
+| N06 | Fully verified in the local synthetic scope | The immutable v1.0.0 release passed independent tag, asset, checksums, source archive, JAR and tagged instruction verification. Synthetic restrictions remain unchanged. |
+
+Baseline coverage is unchanged. See the [quality and security verification record](08-automation.md#milestone-82--quality-security-and-release-integrity-preparation).

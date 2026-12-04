@@ -278,6 +278,26 @@ class ReconRepository {
                 .query(this::result).list();
     }
 
+    List<UUID> merchantMatches(UUID owner, UUID card, String merchant) {
+        return db.sql("""
+                with matching_facts as materialized (
+                  select u.id as run_id,
+                    bool_or((fact->>'postedOn')::date>=u.period_start and (fact->>'postedOn')::date<u.period_end) as cashback,
+                    array_agg(fact->>'sourceRowId') as source_rows
+                  from published_reconciliation p join reconciliation_run u on u.id=p.run_id
+                  cross join lateral jsonb_array_elements(u.manifest->'facts') fact
+                  where u.owner_id=:owner and (cast(:card as uuid) is null or u.card_id=:card)
+                    and fact->>'kind'='PURCHASE'
+                    and strpos(lower(fact->'classification'->>'merchant'),:merchant)>0
+                  group by u.id
+                )
+                select r.id from matching_facts m join reconciliation_result r on r.run_id=m.run_id
+                where (r.subject_type='CASHBACK' and m.cashback)
+                   or (r.subject_type='REFUND' and r.detail->>'purchaseSourceRowId'=any(m.source_rows))
+                order by r.id limit 5001
+                """).param("owner", owner).param("card", card).param("merchant", merchant).query(UUID.class).list();
+    }
+
     void assertPublished(UUID run) {
         boolean exists = db.sql("select exists(select 1 from published_reconciliation where run_id=:run)")
                 .param("run", run).query(Boolean.class).single();

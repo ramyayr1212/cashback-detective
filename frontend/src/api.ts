@@ -38,6 +38,8 @@ const messages: Record<string, string> = {
   ISSUER_TERMS_NOT_VERIFIED: 'Issuer approval is unavailable until the source terms are verified.',
   RECONCILIATION_STALE: 'The source data changed. Run the cycle again before preparing a draft or report.',
   INVALID_SCHEDULE_ZONE: 'Choose a valid IANA time zone such as Asia/Kolkata.',
+  INVALID_MERCHANT_SEARCH: 'Enter a merchant search term of up to 80 characters.',
+  FILTER_REQUIRED: 'Select a card to narrow the number of published findings.',
   REPORT_EMPTY: 'This cycle has no findings to export.',
   REPORT_LIMIT: 'This cycle contains too many findings to export. The findings remain available for review.',
   OVERDUE_SHORTFALL_REQUIRED: 'Select a current overdue shortfall with enough supporting evidence.',
@@ -235,6 +237,11 @@ export const api = {
     client.write<Run>(`/cards/${card}/runs`, 'POST', { periodStart, periodEndExclusive, asOf }, false, { 'Idempotency-Key': key }),
   results: (run: string, signal?: AbortSignal) => list<Result>(`/runs/${run}/results`, signal),
   result: (id: string, signal?: AbortSignal) => client.get<Result>('/results/' + id, signal),
+  merchantMatches: (card: string | null, merchant: string, signal?: AbortSignal) => {
+    const query = new URLSearchParams({ merchant });
+    if (card) query.set('cardId', card);
+    return client.get<string[]>('/dashboard/merchant-matches?' + query, signal);
+  },
   dashboard: (card: string | null, cycle: string | null, signal?: AbortSignal) => {
     const query = new URLSearchParams();
     if (card) query.set('cardId', card);

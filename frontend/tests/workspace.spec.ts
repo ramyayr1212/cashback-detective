@@ -224,7 +224,92 @@ test.describe('published synthetic data', () => {
     await expect(page.getByRole('heading', { name: 'Refund summary' })).toBeVisible();
     expect(await page.locator('.expected-bar').first().evaluate(bar => bar.getBoundingClientRect().height)).toBeGreaterThan(0);
     await page.getByText('View chart values').click();
+    await expect(page.getByText('Feb 2026 · Expected ₹1,768.00 · Credited ₹0.00')).toBeVisible();
+    await expect(page.getByText('Mar 2026 · Expected ₹1,200.00 · Credited ₹600.00')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Reset dashboard filters' }).click();
     await expect(page.getByText('Mar 2026 · Expected ₹1,200.00 · Credited ₹600.00')).toBeVisible();
+  });
+
+  test('dashboard filters by date, status and reviewed merchant without changing cycle evidence', async ({ page, browserName }) => {
+    await login(page);
+    await demoCard(page);
+    const cashback = page.getByLabel('Cashback status');
+    const refund = page.getByLabel('Refund status');
+    const cycle = page.getByLabel('Billing cycle');
+    const start = page.getByLabel('Cycle starts on or after');
+    const end = page.getByLabel('Cycle starts on or before');
+    const merchant = page.getByRole('searchbox', { name: 'Reviewed merchant', exact: true });
+    const reset = page.getByRole('button', { name: 'Reset dashboard filters' });
+    const cards = page.locator('.stats-grid');
+    const results = page.getByRole('table');
+    const status = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Dashboard filters' }) }).getByRole('status');
+
+    await cashback.selectOption('PENDING');
+    await expect(cards.getByText('₹300', { exact: true })).toHaveCount(2);
+    await expect(results.getByText('Pending', { exact: true })).toHaveCount(1);
+    await cashback.selectOption('MATCHED');
+    await expect(cards.getByText('₹2,200', { exact: true })).toHaveCount(2);
+    await refund.selectOption('MATCHED');
+    await expect(status).toContainText('3 matching findings');
+    await expect(results.getByText('Matched', { exact: true })).toHaveCount(3);
+
+    await reset.click();
+    await start.fill('2026-02-01');
+    await end.fill('2026-02-01');
+    await cashback.selectOption('POTENTIAL_DISCREPANCY');
+    await refund.selectOption('POTENTIAL_DISCREPANCY');
+    await expect(status).toContainText('3 matching findings');
+    await expect(cards.getByText('₹1,768', { exact: true })).toHaveCount(2);
+    await expect(page.getByText('₹850', { exact: true })).toBeVisible();
+    await end.fill('2026-01-01');
+    await expect(page.getByRole('alert')).toContainText('first date');
+    await end.fill('2026-02-01');
+
+    await merchant.fill('harbor');
+    await merchant.press('Enter');
+    await expect(status).toContainText('1 matching finding');
+    await expect(cards.getByText('₹1,768', { exact: true })).toHaveCount(2);
+    await expect(page.getByText('₹850', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Cashback amounts remain cycle-level', { exact: false })).toBeVisible();
+
+    if (process.env.CASHBACK_FILTER_EVIDENCE === '1' && browserName === 'chromium') {
+      await mkdir(evidence, { recursive: true });
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({ path: resolve(evidence, `milestone-6.3-dashboard-${width}.png`), fullPage: true });
+      }
+    }
+
+    await results.getByRole('link', { name: 'View evidence for cashback in Feb 2026' }).click();
+    await expect(page.getByRole('heading', { name: 'Cashback evidence' })).toBeVisible();
+    await page.goBack();
+    await expect(merchant).toHaveValue('harbor');
+    await expect(status).toContainText('1 matching finding');
+
+    await merchant.fill('no-such-synthetic-merchant');
+    await merchant.press('Enter');
+    await expect(page.getByRole('heading', { name: 'No findings match these filters' })).toBeVisible();
+    await expect(cards.getByText('₹0', { exact: true })).toHaveCount(0);
+    await reset.focus();
+    await page.keyboard.press('Enter');
+    await expect(merchant).toHaveValue('');
+    await expect(cycle).toHaveValue('');
+    await expect(cashback).toHaveValue('');
+    await expect(refund).toHaveValue('');
+    await expect(start).toHaveValue('');
+    await expect(end).toHaveValue('');
+
+    await demoCard(page, unverified);
+    await cashback.selectOption('INSUFFICIENT_INFORMATION');
+    await expect(results.getByText('Insufficient information', { exact: true })).toHaveCount(1);
+    await expect(cards.getByText('Unknown', { exact: true })).toBeVisible();
+    await demoCard(page);
+    await cycle.selectOption({ label: 'Feb 2026' });
+    await expect(results.getByText('Refund', { exact: true })).toHaveCount(2);
+    await expect(results.getByText('Cashback', { exact: true })).toHaveCount(0);
+    await refund.selectOption('INSUFFICIENT_INFORMATION');
+    await expect(page.getByRole('heading', { name: 'No findings match these filters' })).toBeVisible();
   });
 
   test('cashback findings display all statuses and rule cap evidence', async ({ page }) => {
@@ -308,6 +393,10 @@ test.describe('responsive and keyboard verification', () => {
       };
 
       await expect(page.getByRole('heading', { name: 'Monthly cashback' })).toBeVisible();
+      await page.getByLabel('Cashback status').selectOption('PENDING');
+      await expect(page.getByRole('table').getByText('Pending', { exact: true })).toBeVisible();
+      await fits();
+      await page.getByRole('button', { name: 'Reset dashboard filters' }).click();
       const alternative = page.getByText('View chart values', { exact: true });
       await alternative.focus();
       await page.keyboard.press('Enter');

@@ -245,6 +245,32 @@ class LedgerIntegrationTest {
         mvc.perform(request).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("REPORT_EMPTY"));
     }
 
+    private void assertMerchantSearch(String card, JsonNode february, JsonNode march, String partial, String delayed)
+            throws Exception {
+        String endpoint = "/api/v1/dashboard/merchant-matches";
+        var nova = read(mvc.perform(get(endpoint).param("cardId",card).param("merchant"," NoVa ")
+                .session(alice.session())).andExpect(status().isOk()).andReturn());
+        assertThat(nova).hasSize(1);
+        assertThat(nova.get(0).asText()).isEqualTo(march.path("id").asText());
+        var returns = read(mvc.perform(get(endpoint).param("merchant","returns").session(alice.session()))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(returns).hasSize(5);
+        assertThat(returns.toString()).contains(february.path("id").asText());
+        String februaryRun = february.path("runId").asText();
+        assertThat(returns.toString()).contains(finding(alice,februaryRun,partial).path("id").asText(),
+                finding(alice,februaryRun,delayed).path("id").asText());
+        mvc.perform(get(endpoint).param("merchant","%").session(alice.session()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get(endpoint).param("merchant","   ").session(alice.session()))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(get(endpoint).param("merchant","returns").session(bob.session()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get(endpoint).param("cardId",card).param("merchant","returns").session(bob.session()))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(endpoint).param("merchant","returns")).andExpect(status().isUnauthorized());
+        assertFinding(finding(alice,februaryRun,"2026-02-01"),"POTENTIAL_DISCREPANCY","1768.00","0.00","1768.00");
+    }
+
     private void assertReconciliationReports(String february, String april) throws Exception {
         String path = "/api/v1/reports/reconciliation";
         mvc.perform(get(path).param("runId",february).param("format","PDF")).andExpect(status().isUnauthorized());
@@ -494,6 +520,7 @@ class LedgerIntegrationTest {
         String may = run(alice,card,"2026-05-01","2026-06-01","2026-06-06","may",202);
         assertFinding(finding(alice,may,"2026-05-01"),"MATCHED","2000.00","2000.00","0.00");
 
+        assertMerchantSearch(card, missing, partialReward, partial, delayed);
         assertReconciliationReports(february, april);
         mvc.perform(get("/api/v1/reports/reconciliation").session(alice.session()).param("runId",beforeReview))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RECONCILIATION_STALE"));

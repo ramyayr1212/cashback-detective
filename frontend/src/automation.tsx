@@ -1,6 +1,6 @@
 import { api } from './api';
 import { ErrorNotice, Field, Loading, Notice, Panel, useAction, useLoad } from './ui';
-import type { AutomationSchedule, Card } from './types';
+import type { AutomationSchedule, Card, ScheduleExecution } from './types';
 
 const labels = {
   SUCCEEDED: 'Succeeded',
@@ -34,7 +34,7 @@ function ScheduleSettings({ card, schedule, reload, potentialCashback }: {
       <div><dt>Last execution</dt><dd>{scheduledTime(schedule.lastExecution?.finishedAt ?? null, schedule.zoneId)}</dd></div>
       <div><dt>Next scheduled execution</dt><dd>{scheduledTime(schedule.nextRetryAt ?? schedule.nextRunAt, schedule.zoneId)}
         {schedule.nextRetryAt && ' (retry)'}</dd></div>
-      <div><dt>Potential cashback shortfall</dt><dd>{potentialCashback}</dd></div>
+      <div><dt>Potential cashback shortfall in view</dt><dd>{potentialCashback}</dd></div>
       <div><dt>Last status</dt><dd>{schedule.lastExecution ? labels[schedule.lastExecution.status] : 'No executions yet'}</dd></div>
     </dl>
     <form className="form-stack" onSubmit={event => {
@@ -67,15 +67,25 @@ function ScheduleSettings({ card, schedule, reload, potentialCashback }: {
       <h3>Execution history</h3>
       <button type="button" className="button secondary" onClick={reload}>Refresh history</button>
     </div>
-    {schedule.history.length === 0 ? <p>No scheduled executions yet.</p> : <ul className="record-list">
-      {schedule.history.map(item => <li key={item.scheduledAt + ':' + item.attempt}><div>
-        <strong>{labels[item.status]}</strong>
-        <p>{item.cycleStart} to {item.cycleEndExclusive} (exclusive) · Attempt {item.attempt}</p>
-        <p>As of {item.asOf} · Finished {scheduledTime(item.finishedAt, schedule.zoneId)}</p>
-        {item.errorCode && <p>Reconciliation did not publish results. Failure code: {item.errorCode}.</p>}
-        {item.status === 'INSUFFICIENT_INFORMATION' && <p>Some findings require more statement or rule evidence.</p>}
-      </div></li>)}
-    </ul>}
+    {schedule.history.length === 0 ? <p>No scheduled executions yet.</p>
+      : <ExecutionHistory items={schedule.history.slice(0, 3)} zoneId={schedule.zoneId} />}
+    {schedule.history.length > 3 && <details>
+      <summary>Earlier executions ({schedule.history.length - 3})</summary>
+      <ExecutionHistory items={schedule.history.slice(3)} zoneId={schedule.zoneId} />
+    </details>}
     <p>Scheduled runs execute while the application is running. No external notifications are sent.</p>
   </div>;
+}
+
+
+function ExecutionHistory({ items, zoneId }: { items: ScheduleExecution[]; zoneId: string }) {
+  return <ul className="record-list">
+    {items.map(item => <li key={item.scheduledAt + ':' + item.attempt}><div>
+      <strong>{labels[item.status]}</strong>
+      <p>{item.cycleStart} to {item.cycleEndExclusive} (exclusive) · Attempt {item.attempt}</p>
+      <p>As of {item.asOf} · Finished {scheduledTime(item.finishedAt, zoneId)}</p>
+      {item.errorCode && <p>Reconciliation did not publish results. Failure code: {item.errorCode}.</p>}
+      {item.status === 'INSUFFICIENT_INFORMATION' && <p>Some findings require more statement or rule evidence.</p>}
+    </div></li>)}
+  </ul>;
 }

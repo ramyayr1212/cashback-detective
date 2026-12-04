@@ -18,7 +18,7 @@ trap 'exit 143' TERM
 # Precreate these directories so macOS does not provision them with deny-delete ACLs.
 (
     umask 077
-    mkdir -p "$scratch/Downloads" "$scratch/Library/Application Support" \
+    mkdir -p "$scratch/Downloads" "$scratch/Documents" "$scratch/Library/Application Support" \
         "$scratch/Library/Caches" "$scratch/Library/Preferences"
 )
 CFFIXED_USER_HOME="$scratch" "$@"

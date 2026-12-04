@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { api, client } from './api';
 import { seedDemo, isDemo } from './demo';
-import { Dashboard } from './dashboard';
+import { Dashboard, emptyDashboardFilters } from './dashboard';
 import { Statements, StatementReview, Ledger } from './statements';
 import { Analysis, Discrepancies, ResultDetail, Refunds, Complaint } from './reconciliation';
 import { Rules, Settings } from './settings';
@@ -108,6 +108,7 @@ function Workspace({ route, session, onLogout }: { route: string; session: Sessi
   const [selected, setSelected] = useState<string | null>(null);
   const [allCards, setAllCards] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [dashboardFilters, setDashboardFilters] = useState(emptyDashboardFilters);
   const main = useRef<HTMLElement>(null);
   const mobileToggle = useRef<HTMLButtonElement>(null);
   const action = useAction();
@@ -117,7 +118,11 @@ function Workspace({ route, session, onLogout }: { route: string; session: Sessi
     main.current?.focus();
   }, [activePath]);
 
-  const select = (id: string) => { setSelected(id || null); setAllCards(!id); };
+  const select = (id: string) => {
+    setSelected(id || null);
+    setAllCards(!id);
+    setDashboardFilters(value => ({ ...value, cycle: '' }));
+  };
   function closeNavigation() {
     setMenu(false);
     mobileToggle.current?.focus();
@@ -144,7 +149,7 @@ function Workspace({ route, session, onLogout }: { route: string; session: Sessi
   });
 
   function page() {
-    if (activePath === '/dashboard') return <Dashboard card={activeCard} cards={cards.data ?? []} />;
+    if (activePath === '/dashboard') return <Dashboard card={activeCard} cards={cards.data ?? []} filters={dashboardFilters} onFilters={setDashboardFilters} />;
     if (activePath === '/demo') return <Demo curator={Boolean(session.canCurate)} onReady={id => { select(id); cards.reload(); go('/dashboard'); }} />;
     if (activePath === '/statements') return <Statements card={activeCard} />;
     if (activePath.startsWith('/statements/')) return <StatementReview id={activePath.split('/')[2]} />;

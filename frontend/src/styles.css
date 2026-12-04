@@ -130,6 +130,7 @@ details p,details li { color: var(--muted); font-size: .83rem; margin-top: .35re
 .insufficient_information,.tag { background: #e9efef; color: #3a5150; }
 .synthetic-label { display: inline-flex; margin-top: 3px; }
 .form-stack { display: grid; gap: 11px; }
+.small-text { color: var(--muted); font-size: .86rem; margin-block: .5rem; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 220px),1fr)); gap: 12px; }
 .field { display: grid; align-content: start; gap: .3rem; min-width: 0; font-size: .84rem; font-weight: 690; }
 .field small { font-size: .75rem; font-weight: 520; line-height: 1.45; }

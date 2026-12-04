@@ -196,6 +196,24 @@ class ReconciliationApi {
                 results.stream().map(Result::runId).distinct().toList());
     }
 
+    @GetMapping("/dashboard/merchant-matches")
+    List<UUID> merchantMatches(Authentication user, @RequestParam(required = false) UUID cardId,
+                               @RequestParam String merchant) {
+        var owner = owner(user);
+        if (cardId != null) {
+            ledger.requireCard(owner, cardId, false);
+        }
+        var term = merchant.strip().toLowerCase(Locale.ROOT);
+        if (term.isBlank() || term.length() > 80) {
+            throw ApiError.invalid("INVALID_MERCHANT_SEARCH");
+        }
+        var matches = repository.merchantMatches(owner, cardId, term);
+        if (matches.size() > 5000) {
+            throw ApiError.invalid("FILTER_REQUIRED");
+        }
+        return matches;
+    }
+
     @PostMapping("/complaint-drafts")
     ComplaintService.Draft complaint(Authentication user, @RequestBody @Valid DraftInput input) {
         return complaints.draft(owner(user), input.resultIds());

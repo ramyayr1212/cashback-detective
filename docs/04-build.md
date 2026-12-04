@@ -111,3 +111,40 @@ On December 4, 2026, `CASHBACK_RUN_DB_TESTS=1 scripts/with-java21 ./mvnw -B -ntp
 ### Remaining limits
 
 Only labeled synthetic policies can be approved. This milestone does not verify actual Flipkart Axis Bank rules or statement layouts. It supports one INR card cycle per run, monthly caps and posted-date rules. Cross-cycle review uses multiple runs and whole credit entries; splitting one credit across separate subjects is deferred. Synchronous runs are bounded to 5,000 ledger entries. Later milestones cover the React UI, scheduled reconciliation, downloadable reports and production-readiness checks.
+
+## Milestone 4.4 · Frontend development
+
+### Implemented
+
+The frontend uses React 19.3.1, TypeScript 6.0.3, Vite 8.4.1, Tailwind 4.3.5 and Lucide icons. Direct dependencies and the npm lockfile are pinned. Verified the installed Node 26.13.1 and npm 11.20.0 with the engine constraint, package installation and build. The React workspace uses hash routes and a same-origin Vite proxy at `http://127.0.0.1:5173/` with target `http://127.0.0.1:8080`.
+
+The site includes landing and sign-in, overview and monthly chart, statement upload and review, transaction ledger, cashback analysis, refund tracking, discrepancy findings and details, complaint drafts, rules and settings. It supports upload progress, conservative import confirmation, row revision handling, evidence links, reviewed credit matching and reauthenticated deletion. The demo imports existing fixtures and drives actual rules, ledger and reconciliation API calls. It requires a local curator and labels fictional data. An issuer-policy case intentionally shows insufficient information.
+
+CSRF values are kept in memory and refreshed after login. The server session cookie follows existing controls. The web client clears its workspace on session expiry. The existing GET `/session` now includes one additive `canCurate` capability. Server-side role checks remain authoritative.
+
+### Verification commands
+
+With PostgreSQL running, start the backend as documented in the [README](../README.md#local-setup). Browser tests require a local synthetic curator account. Set `CASHBACK_TEST_CREDENTIAL_FILE` to an owner-only file outside Git with JSON keys `login` and `password`. The suite creates or changes synthetic records, so use a disposable development schema. Set `CASHBACK_BROWSER_CHANNEL=chrome` to use installed Chrome. Otherwise provision Playwright Chromium with `npx playwright install chromium` if it is unavailable.
+
+```sh
+cd frontend
+npm ci
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+For screenshots, explicitly set `CASHBACK_CAPTURE_EVIDENCE=1` when running browser tests. The desktop and mobile screenshots are stored under the ignored `evidence/screenshots` directory. They show synthetic data only.
+
+### Remaining limits
+
+The demo is an authenticated local workflow. A public demo profile and production packaging of the static bundle with Spring Boot remain pending. Account deletion, password changes, scheduled reconciliation and report downloads have no user-facing actions in this milestone. Issuer approval is unavailable. Browser verification covered Chrome. Automated accessibility checks cover specific rendered screens and do not establish full WCAG conformance or replace screen-reader testing.
+
+### Observed verification
+
+On December 4, 2026, frontend type checking, ESLint and the Vite production build succeeded. The final bundle measured 310.56 kB of JavaScript and 20.83 kB of CSS before gzip. Chrome 158.0.8127.107 ran eight Playwright tests against a real Spring Boot process and disposable PostgreSQL 17.12 schema. Final result was **8 passed, 0 failed, 0 skipped**. The backend clean verification compiled, packaged and ran **25 tests with 0 failures, 0 errors and 0 skips**. It also checked the session capability for curator and regular accounts.
+
+The browser suite verified sign-in, expiry, import validation, row correction, duplicate files, card deletion, all four cashback states, refunds, draft copying, and recovery from network and server errors. No horizontal overflow was observed at 390 or 320 pixels. The scoped axe WCAG 2.0/2.1 A/AA audits found zero violations on the landing page and the populated desktop and mobile overview. An earlier audit caught a visible-brand and accessible-name mismatch, which was corrected. Test servers stopped and the isolated browser schema and temporary credentials were removed afterward.
+
+Local screenshots are `evidence/screenshots/milestone-4.4-dashboard-desktop.png` at 1440 × 1050 and `evidence/screenshots/milestone-4.4-dashboard-mobile.png` at 390 × 2639 from a 390 × 844 viewport.

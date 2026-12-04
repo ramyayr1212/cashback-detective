@@ -80,3 +80,11 @@ Rail | Reports [Card] [Cycle]            Mobile Reports: [Filters] > [Export]
 ## Result and empty-state behavior
 
 Show Matched, Pending, Potential discrepancy or Insufficient information in text. A result detail explains what was observed, what rule or user-supplied due date applies and which evidence is missing. Unknown totals render as “Unknown” and are excluded from known sums with a count. Empty dashboards link to import. Missing later statements link to the relevant period. Publish draft-generation actions only when the data supports the wording shown, and identify any unresolved facts in the preview. Mobile charts have a tabular equivalent. Rules show public source citations and effective dates; only authorized curators can publish.
+
+## Milestone 4.4 implementation
+
+The workspace uses emerald actions, neutral surfaces, system fonts, consistent Lucide icons and a persistent desktop rail. Mobile uses a labeled navigation menu and stacks metrics and record details. Financial status uses text and icons. The chart has a text disclosure with exact values. Focus moves into the workspace on route changes, and an explicit skip link is available.
+
+The frontend displays actual cycle-level cashback credits separately from per-purchase expected calculations. It provides editable masked drafts for supported overdue findings. Manual review requires evidence before linking a credit. The local demo uses the approved synthetic fixtures, and the unverified issuer example remains labeled as synthetic data. Settings uses the backend's reauthenticated card and statement deletion contracts. Account deletion, password changes, scheduler and downloadable reports remain unavailable.
+
+Observed browser sizes, accessibility results and screenshot paths are recorded in the [Build guide](04-build.md#milestone-44--frontend-development).

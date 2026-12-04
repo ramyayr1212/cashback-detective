@@ -80,7 +80,7 @@ For PostgreSQL-backed backend tests, start the separate development database wit
 
 ## Continuous integration
 
-See the [CI workflow and verification guide](docs/08-automation.md) for the locked frontend, disposable PostgreSQL, packaged browser matrix and synthetic Compose checks. The proposed workflow awaits approval for its first GitHub-hosted run.
+See the [CI workflow and verification guide](docs/08-automation.md) for the locked frontend, disposable PostgreSQL, packaged browser matrix and synthetic Compose checks. The first GitHub-hosted run passed packaging, Chromium, Firefox and the Docker smoke test. The Linux WebKit synthetic test exposed a loopback cookie issue. A locally verified CI correction awaits publication approval.
 
 ## Architecture and limitations
 

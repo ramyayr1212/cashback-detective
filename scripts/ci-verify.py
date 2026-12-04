@@ -9,6 +9,7 @@ import re
 import secrets
 import signal
 import socket
+import ssl
 import subprocess
 import tempfile
 import time
@@ -97,13 +98,13 @@ def package():
             raise RuntimeError("Unexpected private file type in packaged JAR")
 
 
-def health(url):
-    with urlopen(url + "/healthz", timeout=2) as response:
+def health(url, tls=None):
+    with urlopen(url + "/healthz", timeout=2, context=tls) as response:
         return response.status == 200 and response.read() == b""
 
 
-def session(url):
-    with urlopen(url + "/api/v1/session", timeout=4) as response:
+def session(url, tls=None):
+    with urlopen(url + "/api/v1/session", timeout=4, context=tls) as response:
         return json.load(response)
 
 
@@ -111,6 +112,23 @@ def free_port():
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         return probe.getsockname()[1]
+
+
+def loopback_tls(workspace, env):
+    password = secrets.token_hex(24)
+    mask(password)
+    keystore = workspace / "loopback.p12"
+    certificate = workspace / "loopback.pem"
+    keytool = ["scripts/with-java21", "keytool"]
+    store = ["-keystore", str(keystore), "-storepass:env", "CASHBACK_CI_TLS_PASSWORD", "-alias", "loopback"]
+    keytool_env = dict(env, CASHBACK_CI_TLS_PASSWORD=password)
+    run(keytool + ["-genkeypair", "-storetype", "PKCS12", "-keyalg", "RSA", "-keysize", "2048",
+                   "-dname", "CN=127.0.0.1", "-ext", "SAN=ip:127.0.0.1", "-validity", "1"] + store,
+        env=keytool_env)
+    run(keytool + ["-exportcert", "-rfc", "-file", str(certificate)] + store, env=keytool_env)
+    env.update(SERVER_SSL_ENABLED="true", SERVER_SSL_KEY_STORE=keystore.as_uri(),
+               SERVER_SSL_KEY_STORE_TYPE="PKCS12", SERVER_SSL_KEY_STORE_PASSWORD=password)
+    return ssl.create_default_context(cafile=str(certificate))
 
 
 def browsers(engine):
@@ -125,7 +143,6 @@ def browsers(engine):
             creds.touch(mode=0o600)
             creds.write_text(json.dumps({"login": "synthetic-ci", "password": password}))
             port = free_port()
-            url = f"http://127.0.0.1:{port}"
             app_env = dict(db, SPRING_PROFILES_ACTIVE=profile, SERVER_ADDRESS="127.0.0.1", SERVER_PORT=str(port),
                            SPRING_DATASOURCE_URL=f"jdbc:postgresql://127.0.0.1:{db['POSTGRES_HOST_PORT']}/cashback_ci?currentSchema={schema}",
                            SPRING_FLYWAY_SCHEMAS=schema, CASHBACK_DATA_DIR=str(workspace / "data"),
@@ -133,18 +150,21 @@ def browsers(engine):
                            CASHBACK_LOCAL_PASSWORD=password, CASHBACK_LOCAL_CURATOR="true",
                            CASHBACK_LIMITS_LOGIN_CLIENT="250", CASHBACK_LIMITS_LOGIN_ACCOUNT="150",
                            CASHBACK_LIMITS_UPLOAD="80")
+            tls = loopback_tls(workspace, app_env) if profile_is_demo else None
+            url = f"{'https' if tls else 'http'}://127.0.0.1:{port}"
             command = [str(ROOT / "scripts/with-java21"), "java", "-jar", str(JAR)]
             with subprocess.Popen(command, cwd=workspace, env=app_env, start_new_session=True,
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as app:
                 try:
-                    ready(lambda: health(url), f"{profile} application", app)
-                    if session(url)["syntheticDemo"] != profile_is_demo:
+                    ready(lambda: health(url, tls), f"{profile} application", app)
+                    if session(url, tls)["syntheticDemo"] != profile_is_demo:
                         raise RuntimeError("Unexpected packaged application profile")
                     print(f"Packaged {profile} workflow on {engine}", flush=True)
                     run([str(ROOT / "scripts/with-firefox-scratch"), "npm", "test"] if engine == "firefox"
                         else ["npm", "test"], 240, cwd=ROOT / "frontend",
                         env=dict(os.environ, CASHBACK_PACKAGED_URL=url, CASHBACK_BROWSER_ENGINE=engine,
                                  CASHBACK_SYNTHETIC_DEMO_TEST="1" if profile_is_demo else "0",
+                                 CASHBACK_CI_LOOPBACK_TLS="1" if tls else "0",
                                  CASHBACK_TEST_CREDENTIAL_FILE=str(creds), CASHBACK_BROWSER_CHANNEL=""))
                 finally:
                     stop(app)

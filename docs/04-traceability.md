@@ -160,3 +160,7 @@ Coverage remains nine fully verified, five partial and two externally blocked. S
 | N01, N02 | Partially implemented | Automation uses generated credentials and disposable synthetic databases. Hosted and real-data controls remain open. |
 
 Coverage stays at nine fully verified, five partial and two externally blocked. See [automation preparation](08-automation.md).
+
+### First hosted CI results
+
+N05 remains partial. On Ubuntu x64, the package job, Chromium, Firefox and synthetic Docker smoke test passed. WebKit passed the ordinary profile and failed to open the synthetic workspace over HTTP. A test-only HTTPS correction has passed the unchanged workflow in a local Linux WebKit container and awaits an approved hosted run. Application functionality and baseline coverage remain unchanged. See [hosted CI evidence](08-automation.md#first-hosted-run).

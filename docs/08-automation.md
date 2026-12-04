@@ -2,7 +2,7 @@
 
 ## Milestone 8.1 | GitHub Actions CI preparation
 
-The [CI workflow](../.github/workflows/ci.yml) is prepared locally. GitHub Actions execution awaits an approved push from the publication copy. The public v1.0.0 tag and assets stay at their approved commit.
+The [CI workflow](../.github/workflows/ci.yml) is published. The first hosted run finished with a single Linux WebKit synthetic test failure. A test-harness correction is verified locally and awaits approval before publication. The public v1.0.0 tag and assets stay at their approved commit.
 
 ### Triggers and jobs
 
@@ -14,14 +14,14 @@ The workflow runs on pushes to `main`, pull requests and manual dispatch. A new 
 | Packaged browser | Three parallel matrix jobs for Playwright Chromium, Firefox and WebKit. Each runs the existing ordinary and synthetic packaged suites against separate disposable databases. The synthetic browser test verifies the ₹1,768.00 expected, ₹0.00 credited and ₹1,768.00 potential difference in the generated CSV. The backend suite exercises controlled scheduler behavior. | 18 min per engine |
 | Synthetic Docker release | Build both pinned images, start Compose with generated file secrets, confirm readiness and the synthetic API mode, verify the app's loopback mapping and the absence of a published database port, then remove the disposable volume. | 12 min |
 
-Allow roughly 10–20 minutes of wall-clock time for an initial run excluding the queue. This estimate assumes concurrent matrix jobs and normal dependency downloads. Actual GitHub-hosted timing remains unmeasured. Maven and npm dependency caches reduce repeated downloads.
+Allow roughly 10–20 minutes of wall-clock time for an initial run excluding the queue. This estimate assumes concurrent matrix jobs and normal dependency downloads. The first hosted run took 4 minutes 51 seconds. Maven and npm dependency caches reduce repeated downloads.
 
 ### Security and environment
 
 - Workflow permissions are limited to `contents: read`. Checkout credentials are not persisted. The workflow uses `pull_request`, with no environment or repository secrets and no deployment steps.
 - The five GitHub Actions are pinned to immutable commits verified against their official release tags. The build and browser jobs create fresh loopback-only PostgreSQL containers. Docker verification uses the release Compose network and ephemeral file secrets. Generated credentials are masked on GitHub and the temporary browser credential file has mode 0600.
 - The sole uploaded build artifact is the executable JAR, retained for three days for use by the browser matrix. Credentials, original statements, test traces, logs and screenshots are excluded from upload. The packaged tests exercise authorization and synthetic restrictions.
-- CI's browser matrix uses Playwright Linux binaries and dependencies. Chromium is the Chrome-compatible engine used in CI. Playwright WebKit coverage is separate from native Safari. Earlier local testing ran on macOS Apple Silicon, with a macOS-only Firefox scratch helper. GitHub-hosted Linux amd64 runtime validation is pending.
+- CI's browser matrix uses Playwright Linux binaries and dependencies. Chromium is the Chrome-compatible engine used in CI. Playwright WebKit coverage is separate from native Safari. Earlier local testing ran on macOS Apple Silicon, with a macOS-only Firefox scratch helper. GitHub-hosted Ubuntu 24.04 x64 ran the package, Compose and all browser jobs. The WebKit synthetic result remains open pending a corrected hosted run.
 - The Docker job checks Compose packaging and safe startup. The browser matrix exercises both profiles with the independently packaged JAR. Full container vulnerability scanning and hosted operation remain open.
 
 ### Local verification
@@ -53,3 +53,25 @@ Publish only the reviewed publication-copy `main` fast-forward after approval. V
 | Docker release | Both images built and became healthy. Verified synthetic API mode, loopback binding and no published PostgreSQL port. |
 
 The first clean backend attempt exposed a harness configuration issue. The existing embedded HTTP session test assumed the project's local profile, which the ignored development environment normally supplies. The harness now sets that profile explicitly and leaves the synthetic integration test on its own declared profile. The final suite passed with no test changes. This verification ran on Apple Silicon with local Docker and Playwright binaries.
+
+### First hosted run
+
+[Run 47384191762](https://github.com/ramyayr1212/cashback-detective/actions/runs/47384191762) was triggered by the normal fast-forward to `1841d17a8405f52c87326fa2a8a6d6b7e8268f92` on December 4, 2026. GitHub recorded a final **failure** after 4m 51s. The approved workflow and its four outgoing commits were reviewed before publication. The v1.0.0 tag and the three release asset digests remained unchanged.
+
+| Hosted job | Duration | Result |
+| --- | --- | --- |
+| Frontend and backend package | 1m 40s | Passed. Lockfile installation, TypeScript, lint and production build passed. Temurin 21.0.13+2, PostgreSQL 17.12, Flyway migrations, 90 backend tests and JAR transfer passed. |
+| Packaged Chromium | 1m 41s | Passed. 20 ordinary tests and one synthetic test. |
+| Packaged Firefox | 2m 30s | Passed. 20 ordinary tests and one synthetic test. |
+| Packaged WebKit | 3m 05s | Failed. 20 ordinary tests passed. The synthetic test did not reach Overview after starting the guest session. |
+| Synthetic Docker release | 1m 03s | Passed. Both images built, the synthetic stack became healthy, the host mapping stayed on loopback and PostgreSQL had no published port. |
+
+Hosted test totals were **152 passed, 1 failed, 0 skipped**. Chromium and Firefox reached and verified the ₹1,768.00 potential discrepancy in the dashboard and CSV. The failed WebKit run stopped before reaching those assertions.
+
+### WebKit investigation and local correction
+
+The hosted WebKit failure was at `frontend/tests/synthetic-demo.spec.ts:11`, before the workspace heading appeared. A disposable Ubuntu Playwright 1.65.2 container reproduced the underlying transport behavior. WebKit did not send the Secure fixture cookie on the next request over HTTP at `127.0.0.1`.
+
+The proposed browser harness starts the synthetic JVM with a new short-lived certificate and HTTPS on loopback. The readiness and session probes trust only that certificate through a separately configured TLS context. Playwright accepts the ephemeral certificate only when the CI option is enabled for a synthetic run whose configured URL is HTTPS on IPv4 loopback. The guard rejects other origins. The ordinary profile stays on HTTP. The test assertions and application authentication, cookie settings and packaged release are unchanged.
+
+After the correction, the unchanged synthetic WebKit test passed inside the Ubuntu Playwright container on Linux arm64. The complete packaged matrix also passed on macOS Apple Silicon with 63 tests, 0 failures and 0 skips. Type checking, lint and the non-loopback guard check passed. The hosted run used Ubuntu x64. A new hosted run of the correction remains pending until the proposed commit is approved.

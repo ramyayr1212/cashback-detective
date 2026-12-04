@@ -97,3 +97,14 @@ The latest baseline count is eight fully verified, six partially implemented and
 | N04 | **Partially implemented** | Keyboard controls, result announcements, scoped axe checks and responsive layouts verified. Native assistive-technology coverage and PDF tagging remain open. |
 
 The latest baseline count is nine fully verified, five partially implemented and two blocked by external issuer verification. Multi-currency dashboards remain outside the INR release.
+
+## Milestone 6.4 verification update
+
+| ID | Current status | New evidence |
+| --- | --- | --- |
+| N01 | **Partially implemented** | Versioned session revocation, reauthenticated password changes, isolated disposable demo accounts, report ownership and masked exports verified locally. Whole-account erasure, legacy redaction and hosted controls remain release blockers. |
+| N02 | **Partially implemented** | Demo multipart denial, bundled-only preview, upload/login budgets, JSON limits and a dedicated local parser thread are verified. OS process isolation and hosted quotas remain open. |
+| N06 | **Fully verified for the local synthetic scope** | Both profiles preserve deterministic synthetic verification. Demo mode seeds only bundled fixtures, restricts direct writes and deletes disposable visitor data under its documented policy. No public deployment was made. |
+| F05, F09, F10 | **Fully verified within their supported synthetic scope** | The competition workspace retains the February ₹1,768 result, report downloads and scheduled reconciliation. |
+
+The baseline count remains nine fully verified, five partially implemented and two blocked by external issuer verification. See [Milestone 6.4](06-review.md#milestone-64--security-hardening-and-synthetic-demo).

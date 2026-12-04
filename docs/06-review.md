@@ -110,3 +110,56 @@ Packaged tests exercised login, statement upload and review, reconciliation, rep
 PostgreSQL integration tests verified cross-account rejection, literal search and unchanged published findings after filtering. The scheduled February run, dashboard and report checks agreed on INR 1,768.00 expected, INR 0.00 credited and INR 1,768.00 potential shortfall. A separate packaged scheduled test confirmed that the same figures were published by the running scheduler in its disposable database.
 
 Local Git-ignored screenshots show the applied February filters and amount at `evidence/screenshots/milestone-6.3-dashboard-1440.png` and `evidence/screenshots/milestone-6.3-dashboard-390.png`. Milestone 6.4 approval is pending.
+
+## Milestone 6.4 · Security hardening and synthetic demo
+
+### Isolated competition profile
+
+The ordinary local workflow keeps account sign-in and supported document imports. The explicit `synthetic-demo` Spring profile starts a separate, cookie-isolated workspace for each visitor. Entry seeds two fictional cards, a reviewed statement, cashback and refund findings, and an unverified-policy example. The application's public shell and workspace show a synthetic-data banner. Anonymous visitors use a CSRF-protected demo entry rather than a shared password. Guest access expires after two hours and the ordinary session inactivity timeout remains 30 minutes. The worker removes expired workspaces in batches of five per minute. The instance limits retained demo accounts to 100.
+
+The server allows reads and selected demo actions only. Multipart requests are denied in the demo, including against the bundled-fixture endpoint. Account and card creation, raw upload, review edits, card deletion, credential login and rule mutations are blocked by server authorization. A controlled import uses the classpath CSV, shows a preview on a practice card and confirms a fixed set of rows. The scheduled and manual algorithms still use the same existing reconciliation engine. A visitor can reset only their workspace. Reset recreates the fixtures and retains the visitor's synthetic audit events. The two-hour expiry policy deletes the disposable workspace and its synthetic audit records. Ordinary accounts are outside that policy.
+
+### Local configuration and deployment controls
+
+- **Local development.** Keep `SPRING_PROFILES_ACTIVE=local` on loopback. Set unique bootstrap credentials through an ignored owner-only configuration file or environment variables. Cookie Secure is relaxed only in this profile for local HTTP.
+- **Synthetic demonstration.** Use `SPRING_PROFILES_ACTIVE=synthetic-demo` by itself, a dedicated database and role, and a PostgreSQL schema such as `demo_competition` for both Flyway and the application connection. Set `SPRING_FLYWAY_DEFAULT_SCHEMA`, `SPRING_FLYWAY_SCHEMAS` and `SPRING_DATASOURCE_HIKARI_SCHEMA` to that schema or select it via the JDBC URL. The profile refuses a schema without the `demo_` prefix, a schema with ordinary accounts, mixed use with `local`, or insecure session cookie settings.
+- **Credentials and storage.** The profile defaults to the separate `cashback_demo` database URL and `./demo-data` working directory. Override the URL via `CASHBACK_DEMO_DB_URL` or `SPRING_DATASOURCE_URL`, set role credentials via `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, and use a separate owner-only `CASHBACK_DEMO_DATA_DIR` if needed. The ordinary statement import worker is disabled in this profile. Keep database ports loopback-only or private and restrict role privileges to the demo schema. Bootstrap passwords, credentials, generated files and screenshots remain outside tracked Git content.
+- **Hosted boundary.** Keep the application on a private interface behind controlled HTTPS termination. Serve only the single application origin, keep Secure, HttpOnly and SameSite cookies, and apply authenticated proxy/network restrictions and edge rate limits. The application deliberately ignores forwarded client-IP headers. A reverse proxy therefore shares the application IP budget unless the deployment adds trusted edge controls. No public deployment was performed.
+
+### Abuse controls, masking and session revocation
+
+Login has per-IP and per-account fixed windows, defaulting to 30 and 10 attempts per minute. Uploads have a default 10-attempt per-account window. Demo starts have a 12-attempt per-IP window. MFA and distributed abuse controls remain open. Limit responses are sanitized HTTP 429 with `Retry-After`; the counters are bounded, local to the JVM and reset at restart. Demo entry is rate limited per client. The active session scopes resets and fixture imports to its own workspace, with a per-account budget.
+
+JSON bodies are limited to 64 KiB, including requests without a declared content length. Ordinary multipart requests retain file and request limits, private staging, and bounded parser input. CSRF tokens are accepted through the established request header, so disallowed form bodies are not parsed to discover a token. Local PDF, XLSX and CSV parsing runs on its own single-thread scheduler, with the prior file, row, page and archive bounds. This isolates statement scheduling from monthly jobs. OS process isolation, CPU or memory quotas and hosted parser supervision remain release blockers.
+
+Local password change requires the current password and a different password of at least 16 characters within BCrypt's 72-byte limit. A credential version is advanced with the hashed password, invalidating existing sessions on their next API request. The current session ends immediately, and a metadata-only audit event is retained. Whole-account deletion remains pending an explicit audit, retention, restoration and erasure policy. The previous redaction fix covers new input. Existing private data would need a scoped inventory and verified remediation for historical revisions, retained copies, reports and backups. No real records were accessed.
+
+### Dependency and release gates
+
+The pinned Spring Framework 6.2.19 advisories remain open. The vendor lists the compatible 6.2.20 fix as enterprise-only, and the public Maven Central coordinate returned HTTP 404 during verification. The reviewed application still does not render escaped Spring validation errors as HTML, XSLT views, or functional plain-text SSE. No framework or dependency upgrade was made. [Escaped errors](https://spring.io/security/cve-2026-59281/) · [SSE](https://spring.io/security/cve-2026-59313/) · [XSLT views](https://spring.io/security/cve-2026-47884/)
+
+Before private-data hosting, resolve the remaining advisory baseline, legacy redaction, whole-account erasure, stronger parser isolation, hosted abuse controls, TLS, at-rest encryption, backup retention and restoration. Verified issuer policies and formats remain separate requirements. Verification is confined to the local synthetic scope.
+
+### Verification and evidence
+
+The PostgreSQL suite exercised fail-closed upload handling, cross-account reads, isolated reset, owned synthetic audit retention, raw and bundled import boundaries, request limits, login and upload budgets, password reauthentication and multi-session invalidation. It also verified the demo scheduled run and both report formats. The February finding remained INR 1,768.00 expected, INR 0.00 credited and a potential INR 1,768.00 shortfall.
+
+An initial clean build failed because the pinned Spring Security CSRF handler is final. The implementation was changed to delegate through the request-handler interface. A later demo test launch used the new dedicated database default. Its test configuration now explicitly points to the isolated test PostgreSQL schema. Neither recovery relaxed the production settings.
+
+Actual packaged demo screenshots are local and Git-ignored:
+
+- `evidence/screenshots/milestone-6.4-synthetic-overview.png`
+- `evidence/screenshots/milestone-6.4-bundled-import.png`
+
+
+| Final suite | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Complete backend with PostgreSQL | 87 | 0 | 0 |
+| Ordinary packaged Chrome, Firefox and WebKit | 60 | 0 | 0 |
+| Synthetic demo packaged Chrome, Firefox and WebKit | 3 | 0 | 0 |
+| Vite Chrome | 18 | 0 | 0 |
+| **Total executions** | **168** | **0** | **0** |
+
+The clean production build, lint and type checking passed. Verification used `CASHBACK_RUN_DB_TESTS=1 scripts/with-java21 ./mvnw -B -ntp -Pproduction clean verify` and the packaged browser matrix, with temporary macOS idle-sleep protection and bounded commands. Run the demo browser test with `CASHBACK_SYNTHETIC_DEMO_TEST=1` and the loopback packaged URL. All three demo engines verified Secure, HttpOnly and SameSite=Lax cookies. The disposable app instances, credentials and PostgreSQL schemas were cleaned up.
+
+Milestone 6.5 approval is pending.

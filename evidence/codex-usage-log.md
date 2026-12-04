@@ -187,6 +187,15 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Observed results** — Backend 79, packaged Chrome 20, Firefox 20, WebKit 20 and Vite Chrome 18 passed. No final failures or skips. Production build, type checking and lint passed. The February ₹1,768.00 synthetic finding was consistent in the dashboard, export, PostgreSQL and the focused scheduled run. Captured desktop and mobile screenshots with filters applied.
 - **Evidence and approval** — [Milestone 6.3](../docs/06-review.md#milestone-63--dashboard-filtering-and-usability) and [traceability](../docs/04-traceability.md#milestone-63-verification-update). Approval for the next milestone is pending.
 
+## December 4, 2026 · Milestone 6.4 security hardening and synthetic demo
+
+- **Actual prompt excerpts** — “Proceed to Milestone 6.4 — Security Hardening and Synthetic Demo Controls only.” “Ensure restrictions cannot be bypassed through direct API requests.” “Do not claim production readiness for real financial data.”
+- **Model and effort** — GPT-6 family identified in the session. Exact variant and reasoning effort unavailable. No model override selected.
+- **Decisions** — Added a separate synthetic profile and guest workspaces, a write allowlist and a bundled-only import. Added bounded request budgets, JSON intake, parser-thread separation and reauthenticated password changes with credential-version revocation. Deferred whole-account deletion and OS process isolation. Reviewed the three Spring advisory notices and confirmed the compatible enterprise fix was unavailable from public Maven Central.
+- **Actions and corrections** — Used Maven, PostgreSQL, Playwright and temporary idle-sleep protection. Corrected a compile error by delegating CSRF parsing rather than subclassing the final Spring handler. Corrected a test connection to use the disposable test schema after defaults moved demo deployment to a separate database URL. Kept Secure cookies enabled in the packaged demo.
+- **Observed results** — Backend 87, ordinary packaged browser 60, synthetic demo browser 3 and Vite Chrome 18 passed. Zero final failures or skips. Lint, type checking and clean production packaging passed. Verified isolation, reset, bundled import, password revocation, reports and the scheduled synthetic INR 1,768.00 result. Captured actual packaged demo screenshots. Removed application instances and disposable schemas, credentials and files after verification.
+- **Evidence and approval** — [Milestone 6.4 report](../docs/06-review.md#milestone-64--security-hardening-and-synthetic-demo) and [traceability](../docs/04-traceability.md#milestone-64-verification-update). No public deployment. Approval for the next milestone is pending.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

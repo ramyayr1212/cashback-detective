@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -46,11 +47,12 @@ class DemoWorkspace implements ApplicationRunner {
     private final Quarantine quarantine;
     private final ObjectMapper json;
     private final Environment environment;
+    private final String migratedSchema;
     private final boolean secureCookie;
 
     DemoWorkspace(JdbcClient db, LedgerRepository ledger, ReconRepository rules, ReconciliationService reconciliation,
                   StatementService statements, StatementParser parser, Quarantine quarantine, ObjectMapper json,
-                  Environment environment, @Value("${server.servlet.session.cookie.secure}") boolean secureCookie) {
+                  Environment environment, Flyway flyway, @Value("${server.servlet.session.cookie.secure}") boolean secureCookie) {
         this.db = db;
         this.ledger = ledger;
         this.rules = rules;
@@ -60,6 +62,7 @@ class DemoWorkspace implements ApplicationRunner {
         this.quarantine = quarantine;
         this.json = json;
         this.environment = environment;
+        this.migratedSchema = DemoDatabaseBoundary.schema(flyway.getConfiguration());
         this.secureCookie = secureCookie;
     }
 
@@ -73,7 +76,7 @@ class DemoWorkspace implements ApplicationRunner {
             throw new IllegalStateException("Synthetic demo requires Secure cookies and cannot run with the local profile");
         }
         String schema = db.sql("select current_schema()").query(String.class).single();
-        if (schema == null || !schema.startsWith("demo_") || db.sql("""
+        if (!migratedSchema.equals(schema) || db.sql("""
                 select exists(select 1 from account where demo_expires_at is null)
                 """).query(Boolean.class).single()) {
             throw new IllegalStateException("Synthetic demo requires a dedicated demo_ schema without ordinary accounts");

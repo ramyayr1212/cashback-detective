@@ -1,6 +1,7 @@
 package com.cashbackdetective;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -41,6 +42,8 @@ class DemoIsolationTest {
     @Autowired JdbcClient db;
     @Autowired ObjectMapper json;
     @Autowired ReconciliationAutomation automation;
+    @Autowired javax.sql.DataSource dataSource;
+    @Autowired org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy migrationStrategy;
 
     @DynamicPropertySource
     static void isolated(DynamicPropertyRegistry registry) {
@@ -79,6 +82,49 @@ class DemoIsolationTest {
     }
 
     @Test
+    void demoMigrationRefusesAnOrdinaryTargetBeforeConnecting() {
+        var mockSource = org.mockito.Mockito.mock(javax.sql.DataSource.class);
+        var flyway = org.flywaydb.core.Flyway.configure().dataSource(mockSource).defaultSchema("ordinary_qa").load();
+        assertThatThrownBy(() -> migrationStrategy.migrate(flyway))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("dedicated demo_ schema");
+        org.mockito.Mockito.verifyNoInteractions(mockSource);
+    }
+
+    @Test
+    void demoMigrationRefusesOrdinaryAccountsInAnOtherwiseValidSchema() {
+        UUID id = UUID.randomUUID();
+        db.sql("""
+                insert into account(id,login,password_hash,curator) values(:id,'synthetic-ordinary-guard','disabled',false)
+                """).param("id",id).update();
+        try {
+            var flyway = org.flywaydb.core.Flyway.configure().dataSource(dataSource).defaultSchema(SCHEMA).load();
+            assertThatThrownBy(() -> migrationStrategy.migrate(flyway))
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("ordinary accounts");
+            assertThat(db.sql("select count(*) from account where id=:id")
+                    .param("id",id).query(Integer.class).single()).isEqualTo(1);
+        } finally {
+            db.sql("delete from account where id=:id").param("id",id).update();
+        }
+    }
+
+    @Test
+    void manualReconciliationBudgetDoesNotChangePublishedFindings() throws Exception {
+        var visit = enter();
+        var reference = februaryRun(visit);
+        var path = "/api/v1/cards/{card}/runs";
+        var payload = """
+                {"periodStart":"2026-02-01","periodEndExclusive":"2026-03-01","asOf":"2026-03-06"}
+                """;
+        for (int i = 0; i < 12; i++) {
+            mvc.perform(visit.authorized(post(path, visit.card())).contentType("application/json").content(payload))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(reference));
+        }
+        mvc.perform(visit.authorized(post(path, visit.card())).contentType("application/json").content(payload))
+                .andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After", "60"));
+        assertThat(februaryRun(visit)).isEqualTo(reference);
+    }
+
+    @Test
     void permitsBundledImportAndRejectsClientIntroducedData() throws Exception {
         var visit = enter();
         byte[] harmless = "fictional,fixture".getBytes(java.nio.charset.StandardCharsets.UTF_8);
@@ -99,6 +145,11 @@ class DemoIsolationTest {
         mvc.perform(visit.authorized(post("/api/v1/demo/confirm")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(preview.path("id").asText()))
                 .andExpect(jsonPath("$.state").value("CONFIRMED"));
+        mvc.perform(visit.authorized(post("/api/v1/demo/import")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(preview.path("id").asText()))
+                .andExpect(jsonPath("$.state").value("CONFIRMED"));
+        assertThat(db.sql("select count(*) from ledger_transaction where card_id=:card")
+                .param("card",UUID.fromString(preview.path("cardId").asText())).query(Integer.class).single()).isEqualTo(14);
         assertThat(java.nio.file.Files.exists(files.resolve("quarantine").resolve(preview.path("id").asText() + ".upload"))).isFalse();
     }
 

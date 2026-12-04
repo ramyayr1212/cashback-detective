@@ -45,6 +45,10 @@ class RequestBudgets {
         charge("demo:" + address, 12);
     }
 
+    synchronized void demoReconciliation(String account) {
+        charge("demo-reconciliation:" + account, 12);
+    }
+
     private void charge(String key, int limit) {
         long now = clock.instant().getEpochSecond();
         if (now >= nextSweep) {

@@ -21,14 +21,16 @@ class ReconciliationApi {
     private final ReconciliationService service;
     private final ComplaintService complaints;
     private final WorkspaceAccounts accounts;
+    private final RequestBudgets budgets;
 
     ReconciliationApi(LedgerRepository ledger, ReconRepository repository, ReconciliationService service,
-                      ComplaintService complaints, WorkspaceAccounts accounts) {
+                      ComplaintService complaints, WorkspaceAccounts accounts, RequestBudgets budgets) {
         this.ledger = ledger;
         this.repository = repository;
         this.service = service;
         this.complaints = complaints;
         this.accounts = accounts;
+        this.budgets = budgets;
     }
 
     record NewRule(@NotBlank @Size(max = 40) String productKey) {}
@@ -142,7 +144,11 @@ class ReconciliationApi {
     @PostMapping("/cards/{card}/runs")
     ResponseEntity<Run> run(Authentication user, @PathVariable UUID card,
             @RequestHeader(value = "Idempotency-Key", required = false) String key, @RequestBody @Valid RunInput input) {
-        String requestKey = accounts.syntheticDemo() ? "demo-manual-" + UUID.randomUUID() : key;
+        String requestKey = key;
+        if (accounts.syntheticDemo()) {
+            budgets.demoReconciliation(user.getName());
+            requestKey = "demo-manual-" + UUID.randomUUID();
+        }
         var submission = service.reconcile(owner(user), card, input.periodStart(), input.periodEndExclusive(), input.asOf(), requestKey);
         return submission.created() ? ResponseEntity.accepted()
                 .location(URI.create("/api/v1/runs/" + submission.run().id())).body(submission.run())

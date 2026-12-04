@@ -118,9 +118,12 @@ function DemoEntry({ onReady }: { onReady: (state: Session) => void }) {
   </div></main>;
 }
 
-function CompetitionDemo({ onReset }: { onReset: (id: string) => void }) {
+function CompetitionDemo({ onReset, onPractice }: {
+  onReset: (id: string) => void; onPractice: (cardId: string, statementId: string) => void;
+}) {
   const action = useAction();
   const [reset, setReset] = useState(false);
+  const [confirmedImport, setConfirmedImport] = useState('');
   const resetTrigger = useRef<HTMLButtonElement>(null);
   return <>
     <PageHeader title="Synthetic demonstration" description="This workspace uses fictional fixtures. Explore results or practise reviewing a bundled import." />
@@ -128,8 +131,15 @@ function CompetitionDemo({ onReset }: { onReset: (id: string) => void }) {
       <p>The server supplies a fixed synthetic CSV. Review the rows, then confirm them on the practice card.</p>
       <button type="button" className="button primary" disabled={action.busy} onClick={() => void action.run(async () => {
         const result = await api.demoImport();
-        go('/statements/' + result.id);
+        if (result.state === 'CONFIRMED') {
+          setConfirmedImport(result.id);
+          action.setNotice('This bundled statement is already confirmed. No duplicate rows were added.');
+          return;
+        }
+        onPractice(result.cardId, result.id);
       })}>Preview bundled statement</button>
+      <Notice>{action.notice}</Notice>
+      {confirmedImport && <a className="inline-link" href={'#/statements/' + confirmedImport}>Open confirmed bundled import</a>}
     </Panel>
     <Panel title="Reset your demo workspace">
       <p>Reset removes the cards, reports and schedules in this temporary workspace and reloads its fictional examples.</p>
@@ -200,6 +210,8 @@ function Workspace({ route, session, onLogout }: { route: string; session: Sessi
     if (activePath === '/dashboard') return <Dashboard card={activeCard} cards={cards.data ?? []} filters={dashboardFilters} onFilters={setDashboardFilters} />;
     if (activePath === '/demo' && session.syntheticDemo) return <CompetitionDemo onReset={id => {
       select(id); cards.reload(); go('/dashboard');
+    }} onPractice={(cardId, statementId) => {
+      select(cardId); cards.reload(); go('/statements/' + statementId);
     }} />;
     if (activePath === '/demo') return <Demo curator={Boolean(session.canCurate)} onReady={id => { select(id); cards.reload(); go('/dashboard'); }} />;
     if (activePath === '/statements') return <Statements card={activeCard} syntheticDemo={session.syntheticDemo} />;

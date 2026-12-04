@@ -80,7 +80,7 @@ For PostgreSQL-backed backend tests, start the separate development database wit
 
 ## Continuous integration
 
-See the [CI workflow and verification guide](docs/08-automation.md) for the locked frontend, disposable PostgreSQL, packaged browser matrix and synthetic Compose checks. The first GitHub-hosted run passed packaging, Chromium, Firefox and the Docker smoke test. The Linux WebKit synthetic test exposed a loopback cookie issue. The subsequent hosted run included the HTTPS correction and stopped at a Maven Wrapper download error. A locally verified bootstrap retry awaits publication approval.
+See the [CI workflow and verification guide](docs/08-automation.md) for the locked frontend, disposable PostgreSQL, packaged browser matrix and synthetic Compose checks. The [verified GitHub-hosted run](https://github.com/ramyayr1212/cashback-detective/actions/runs/47387270826) passed 153 backend and packaged browser tests on Ubuntu. CI uses synthetic data.
 
 ## Architecture and limitations
 

@@ -2,7 +2,7 @@
 
 ## Milestone 8.1 | GitHub Actions CI preparation
 
-The [CI workflow](../.github/workflows/ci.yml) is published. The first hosted run found a Linux WebKit synthetic session failure. The approved HTTPS correction was published. Its hosted run then stopped at a Maven distribution download error. A bounded bootstrap retry is verified locally and awaits approval. The public v1.0.0 tag and assets stay at their approved commit.
+The [CI workflow](../.github/workflows/ci.yml) is published and passed its third hosted run. The first two runs remain recorded below as evidence of the Linux WebKit session failure and the Maven distribution download failure. The public v1.0.0 tag and assets stay at their approved commit.
 
 ### Triggers and jobs
 
@@ -14,14 +14,14 @@ The workflow runs on pushes to `main`, pull requests and manual dispatch. A new 
 | Packaged browser | Three parallel matrix jobs for Playwright Chromium, Firefox and WebKit. Each runs the existing ordinary and synthetic packaged suites against separate disposable databases. The synthetic browser test verifies the ₹1,768.00 expected, ₹0.00 credited and ₹1,768.00 potential difference in the generated CSV. The backend suite exercises controlled scheduler behavior. | 18 min per engine |
 | Synthetic Docker release | Build both pinned images, start Compose with generated file secrets, confirm readiness and the synthetic API mode, verify the app's loopback mapping and the absence of a published database port, then remove the disposable volume. | 12 min |
 
-Allow roughly 10–20 minutes of wall-clock time for an initial run excluding the queue. This estimate assumes concurrent matrix jobs and normal dependency downloads. The first hosted run took 4 minutes 51 seconds. Maven and npm dependency caches reduce repeated downloads.
+Allow roughly 10–20 minutes of wall-clock time for an initial run excluding the queue. This estimate assumes concurrent matrix jobs and normal dependency downloads. The successful hosted run took 3 minutes 56 seconds. Maven and npm dependency caches reduce repeated downloads.
 
 ### Security and environment
 
 - Workflow permissions are limited to `contents: read`. Checkout credentials are not persisted. The workflow uses `pull_request`, with no environment or repository secrets and no deployment steps.
 - The five GitHub Actions are pinned to immutable commits verified against their official release tags. The build and browser jobs create fresh loopback-only PostgreSQL containers. Docker verification uses the release Compose network and ephemeral file secrets. Generated credentials are masked on GitHub and the temporary browser credential file has mode 0600.
 - The sole uploaded build artifact is the executable JAR, retained for three days for use by the browser matrix. Credentials, original statements, test traces, logs and screenshots are excluded from upload. The packaged tests exercise authorization and synthetic restrictions.
-- CI's browser matrix uses Playwright Linux binaries and dependencies. Chromium is the Chrome-compatible engine used in CI. Playwright WebKit coverage is separate from native Safari. Earlier local testing ran on macOS Apple Silicon, with a macOS-only Firefox scratch helper. GitHub-hosted Ubuntu 24.04 x64 ran the package, Compose and all browser jobs. The WebKit synthetic result remains open pending a corrected hosted run.
+- CI's browser matrix uses Playwright Linux binaries and dependencies. Chromium is the Chrome-compatible engine used in CI. Playwright WebKit coverage is separate from native Safari. Earlier local testing ran on macOS Apple Silicon, with a macOS-only Firefox scratch helper. GitHub-hosted Ubuntu 24.04 x64 ran the package, Compose and all browser jobs. The successful run verified both application profiles in all three browser engines.
 - The Docker job checks Compose packaging and safe startup. The browser matrix exercises both profiles with the independently packaged JAR. Full container vulnerability scanning and hosted operation remain open.
 
 ### Local verification
@@ -90,4 +90,20 @@ The Wrapper reported `wget: Failed to fetch` for the official Maven Central dist
 
 The new proposal runs a bounded, standalone Maven Wrapper bootstrap before creating the test database. It retries only when the Wrapper explicitly reports a failed HTTPS distribution fetch, with at most three 40-second attempts and short backoff. Maven 3.9.16, the official distribution URL and the Wrapper's SHA-256 pin are unchanged. A corrupt ZIP stops immediately. The test command runs once after bootstrap succeeds. There was no change to the synthetic HTTPS correction, application security settings or existing tests.
 
-With an empty Wrapper cache, the local harness recovered from one simulated download failure, fetched and validated the official ZIP, then passed all **90 backend tests** and production packaging. A separate injected corrupt ZIP failed its checksum without retrying or reaching tests. The earlier correction's Linux WebKit test and 63 local browser tests remain valid because its harness and tests are unchanged. The next hosted run still requires approval.
+With an empty Wrapper cache, the local harness recovered from one simulated download failure, fetched and validated the official ZIP, then passed all **90 backend tests** and production packaging. A separate injected corrupt ZIP failed its checksum without retrying or reaching tests. The earlier correction's Linux WebKit test and 63 local browser tests remain valid because its harness and tests are unchanged. This local result was reviewed before the next hosted run was authorized.
+
+### Successful hosted verification and Milestone 8.1 closure
+
+[Run 47387270826](https://github.com/ramyayr1212/cashback-detective/actions/runs/47387270826) completed successfully in **3m 56s** on December 4, 2026. It was triggered by the approved fast-forward to `ba60d8165851d11f50762369e21589fa5d1e5bea`. All jobs ran on standard Ubuntu 24.04 runners.
+
+| Hosted job | Duration | Observed result |
+| --- | --- | --- |
+| Frontend and backend package | 1m 17s | Maven 3.9.16 bootstrapped on the first attempt. TypeScript, lint and frontend production build passed. Java 21, Flyway and PostgreSQL verification yielded 90 passing tests and a packaged JAR transferred to the browser jobs. |
+| Packaged Chromium | 1m 38s | 20 ordinary and 1 synthetic test passed. |
+| Packaged Firefox | 1m 44s | 20 ordinary and 1 synthetic test passed. |
+| Packaged WebKit | 2m 34s | 20 ordinary and 1 synthetic test passed, including the previously failing synthetic session over loopback HTTPS. |
+| Synthetic Docker release | 1m 04s | Healthy app and database, synthetic profile check, loopback-only app mapping and no published database port. |
+
+Hosted test total: **153 passed, 0 failed, 0 skipped**. The browser logs showed disposable certificates for each synthetic run. In each engine, the unchanged synthetic fixture test checked the February dashboard and CSV for ₹1,768.00 expected, ₹0.00 credited and ₹1,768.00 potential discrepancy. The Maven bootstrap retry was not needed in this successful hosted run. Its retry and checksum rejection paths were verified in the separate local checks above.
+
+Milestone 8.1 is complete. CI coverage remains synthetic. Native Safari, Windows and Intel Mac runtime behavior, public hosting, image vulnerability scanning and real financial-data readiness remain outside this verification. The v1.0.0 tag and asset digests remain unchanged. This results receipt stays local pending any future publication approval.

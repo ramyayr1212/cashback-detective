@@ -168,3 +168,7 @@ N05 remains partial. On Ubuntu x64, the package job, Chromium, Firefox and synth
 ### Corrected hosted attempt
 
 N05 remains partial. Hosted run 47386292188 verified frontend checks and safe synthetic Compose startup. Maven Wrapper download failed before backend execution, and the dependent browser matrix did not run. Local verification passed 90 tests after the proposed bounded retry and confirmed a corrupted archive still fails closed. Hosted verification of the retry and the WebKit HTTPS correction remains pending. See [second hosted run](08-automation.md#second-hosted-run-and-maven-bootstrap-correction).
+
+### Milestone 8.1 hosted verification complete
+
+N05 remains partial overall, with the CI acceptance item now verified. [Hosted run 47387270826](https://github.com/ramyayr1212/cashback-detective/actions/runs/47387270826) passed all five jobs and 153 tests. It covered Java 21 and PostgreSQL, frontend checks, packaged ordinary and synthetic browser workflows, and the loopback Docker release. The three browser engines each verified the February ₹1,768 result. Hosted application operation, additional host-platform checks and image vulnerability scanning remain open. Baseline coverage is unchanged. See the [CI closure record](08-automation.md#successful-hosted-verification-and-milestone-81-closure).

@@ -129,3 +129,13 @@ Coverage stays at nine fully verified, five partial and two externally blocked b
 | N05 | Partially implemented | Local image packaging, startup, health, migration and restart recovery verified. Hosted HTTPS and operations, CI, and independent hosted restore remain open. |
 
 Baseline coverage stays at nine fully verified, five partial and two externally blocked requirements. See [the deployment verification](07-deployment.md#verification).
+
+## Stage 7.3 competition release verification
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| F02, F05–F10, N06 | Fully verified in the local synthetic scope | Three packaged browser workflows passed from an independent public clone. Included the February ₹1,768 finding, PDF/CSV, visitor isolation, automatic reconciliation and reset. |
+| N01, N02 | Partially implemented | Independent startup preserved loopback-only application access, restricted data handling and rejection of arbitrary uploads. Hosted and real-data controls remain open. |
+| N05 | Partially implemented | Clean Docker build, executable JAR, versioned source archive and checksum verification prepared. Native platform coverage beyond Apple Silicon, hosted operations and CI remain open. |
+
+Baseline coverage remains nine fully verified, five partial and two externally blocked requirements. See [release verification](07-deployment.md#milestone-73--runnable-competition-release).

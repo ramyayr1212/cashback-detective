@@ -108,3 +108,29 @@ This post-publication receipt is stored in the original local repository. The pu
 2. Prepare the proposed release from that mapped boundary in the separate publication checkout. For a linear series, review and transfer only the new commits with `git format-patch` and `git am`. If there are merges or attribution exceptions, verify topology and use a reviewed mapping instead. Keep the old-to-new correspondence private.
 3. Compare the proposed publication tree with the intended local source tree. Audit the new commits, authors, file list, secrets and evidence. Check that the remote tip is an ancestor of the candidate tip. Obtain approval for the exact candidate SHA.
 4. From the candidate only, push an explicit branch refspec using `git push --no-follow-tags <approved-url> refs/heads/main:refs/heads/main`. Avoid force pushes. Verify the public tip and file list independently after pushing.
+
+## Milestone 7.3 | Runnable competition release
+
+The proposed annotated tag is `v1.0.0`. Prepare it on the publication copy as a descendant of the already published `main`. Keep the source repository, local evidence and private commit mapping outside the publishable scope. The [release notes and walkthrough](07-release-notes.md) are included in the source archive. The downloadable JAR is taken from the independently running Compose app. The artifact manifest records SHA-256 for the JAR and the versioned source archive.
+
+### Platform verification
+
+| Environment | Release evidence |
+| --- | --- |
+| macOS Apple Silicon | Independent Compose build and runtime exercised on Apple Silicon using Linux arm64 containers with Docker Desktop. |
+| macOS Intel | Linux amd64 base manifests verified. No Intel Mac run. |
+| Windows with Docker Desktop | No run. The POSIX initialization script makes a WSL 2 Linux shell the candidate setup path. The PowerShell and Windows containers paths are unverified. |
+| Linux arm64 | Pinned Linux arm64 images exercised in Docker Desktop's Linux VM. No native Linux arm64 host run. |
+| Linux amd64 | Linux amd64 variants available for each pinned base image. No end-to-end amd64 build or run. |
+
+The manifest inspection covered the Node builder, Temurin JDK and JRE, and PostgreSQL. Manifest availability is narrower than an application compatibility test. [Docker multi-platform builds](https://docs.docker.com/build/building/multi-platform/) · [Docker Desktop WSL 2](https://docs.docker.com/desktop/features/wsl/)
+
+### Independent release verification
+
+- Cloned public `main` at `e06fa04e446e75482df5636d9abc6629df13579a` without credentials. Generated new secrets inside that clone, then ran `docker compose build --no-cache` and started a disposable Compose project on a separate loopback port. The app and database were healthy. The app returned HTTP 200 for both the React entry point and readiness probe. PostgreSQL had no host port. The app ran as UID/GID 10001 with a read-only root.
+- Ran the packaged synthetic Playwright workflow with fresh lockfile dependencies in Chrome, Firefox and WebKit. All three passed. The workflow exercised visitor isolation, rejected an arbitrary upload, imported the bundled statement once, reconciled cashback and refunds, filtered the dashboard, downloaded PDF and CSV, drafted a complaint, exercised monthly execution and reset only its own workspace.
+- Confirmed ₹1,768.00 expected, ₹0.00 credited and ₹1,768.00 potential discrepancy. The harness used a temporary polling override and a controlled due slot. PostgreSQL confirmed one successful February publication per browser run. The standard deployment retains its normal polling configuration.
+- Extracted the executable JAR from the independently running application. It matched the prior verified JAR byte for byte. ZIP integrity, the React payload and checks for generated secret values, local identity markers and private document paths passed. Captured local synthetic dashboard and import screenshots. Removed the disposable project, fresh database volume and temporary checkout.
+- Docker Scout 1.28.0 required authentication before producing findings for either image. The open Spring advisories remain tracked. The unchanged application source retains the 90-pass Milestone 7.1 backend record. This run did not repeat that suite.
+
+The proposed tag, checksums and downloadable files are staged locally pending approval. No tag, release, source update or downloadable artifact has been uploaded during this milestone.

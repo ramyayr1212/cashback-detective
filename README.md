@@ -24,6 +24,8 @@ The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is
 
 ## Docker competition release
 
+See the [v1.0.0 release notes and judge walkthrough](docs/07-release-notes.md) for the synthetic release scope, downloads and demonstration steps.
+
 Install Docker Engine with Compose v2 or Docker Desktop, Git and OpenSSL. The container build supplies Java and Node.js. From the repository root:
 
 ```sh

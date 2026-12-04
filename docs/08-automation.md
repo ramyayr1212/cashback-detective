@@ -2,7 +2,7 @@
 
 ## Milestone 8.1 | GitHub Actions CI preparation
 
-The [CI workflow](../.github/workflows/ci.yml) is published. The first hosted run finished with a single Linux WebKit synthetic test failure. A test-harness correction is verified locally and awaits approval before publication. The public v1.0.0 tag and assets stay at their approved commit.
+The [CI workflow](../.github/workflows/ci.yml) is published. The first hosted run found a Linux WebKit synthetic session failure. The approved HTTPS correction was published. Its hosted run then stopped at a Maven distribution download error. A bounded bootstrap retry is verified locally and awaits approval. The public v1.0.0 tag and assets stay at their approved commit.
 
 ### Triggers and jobs
 
@@ -74,4 +74,20 @@ The hosted WebKit failure was at `frontend/tests/synthetic-demo.spec.ts:11`, bef
 
 The proposed browser harness starts the synthetic JVM with a new short-lived certificate and HTTPS on loopback. The readiness and session probes trust only that certificate through a separately configured TLS context. Playwright accepts the ephemeral certificate only when the CI option is enabled for a synthetic run whose configured URL is HTTPS on IPv4 loopback. The guard rejects other origins. The ordinary profile stays on HTTP. The test assertions and application authentication, cookie settings and packaged release are unchanged.
 
-After the correction, the unchanged synthetic WebKit test passed inside the Ubuntu Playwright container on Linux arm64. The complete packaged matrix also passed on macOS Apple Silicon with 63 tests, 0 failures and 0 skips. Type checking, lint and the non-loopback guard check passed. The hosted run used Ubuntu x64. A new hosted run of the correction remains pending until the proposed commit is approved.
+After the correction, the unchanged synthetic WebKit test passed inside the Ubuntu Playwright container on Linux arm64. The complete packaged matrix also passed on macOS Apple Silicon with 63 tests, 0 failures and 0 skips. Type checking, lint and the non-loopback guard check passed. The hosted run used Ubuntu x64. The authorized hosted run of the HTTPS correction started but did not reach the browser matrix. See the second hosted run below.
+
+### Second hosted run and Maven bootstrap correction
+
+[Run 47386292188](https://github.com/ramyayr1212/cashback-detective/actions/runs/47386292188) ran the approved HTTPS correction at `583d86077f0079229602aa721cf872fa4b035be7` on December 4, 2026. It finished in **1m 19s** with a failure.
+
+| Hosted job | Duration | Result |
+| --- | --- | --- |
+| Frontend and backend package | 42s | Lockfile install, type checking, lint and frontend production build passed. The Maven Wrapper failed to fetch the pinned Maven 3.9.16 ZIP before compilation or tests. |
+| Synthetic Docker release | 1m 15s | Passed. The Compose stack was healthy on loopback with no published database port. |
+| Browser matrix | Skipped by job dependency | The package job did not produce an executable JAR to transfer. No hosted browser tests ran. |
+
+The Wrapper reported `wget: Failed to fetch` for the official Maven Central distribution. Its log did not expose the underlying HTTP or network error. PostgreSQL startup retries were observed before the Wrapper failure and the database bootstrap had succeeded. No backend or browser test executed in this hosted run, so there are no hosted test pass, failure or skip counts for the second run.
+
+The new proposal runs a bounded, standalone Maven Wrapper bootstrap before creating the test database. It retries only when the Wrapper explicitly reports a failed HTTPS distribution fetch, with at most three 40-second attempts and short backoff. Maven 3.9.16, the official distribution URL and the Wrapper's SHA-256 pin are unchanged. A corrupt ZIP stops immediately. The test command runs once after bootstrap succeeds. There was no change to the synthetic HTTPS correction, application security settings or existing tests.
+
+With an empty Wrapper cache, the local harness recovered from one simulated download failure, fetched and validated the official ZIP, then passed all **90 backend tests** and production packaging. A separate injected corrupt ZIP failed its checksum without retrying or reaching tests. The earlier correction's Linux WebKit test and 63 local browser tests remain valid because its harness and tests are unchanged. The next hosted run still requires approval.

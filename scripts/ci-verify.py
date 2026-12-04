@@ -33,15 +33,16 @@ def stop(process):
             process.wait(timeout=5)
 
 
-def run(args, seconds=25, *, cwd=ROOT, env=None, capture=False, quiet=False):
+def run(args, seconds=25, *, cwd=ROOT, env=None, capture=False, quiet=False, merge_stderr=False):
     output = subprocess.PIPE if capture else subprocess.DEVNULL if quiet else None
-    with subprocess.Popen(args, cwd=cwd, env=env, stdout=output, text=True, start_new_session=True) as process:
+    errors = subprocess.STDOUT if merge_stderr else None
+    with subprocess.Popen(args, cwd=cwd, env=env, stdout=output, stderr=errors, text=True, start_new_session=True) as process:
         try:
             result, _ = process.communicate(timeout=seconds)
         finally:
             stop(process)
         if process.returncode:
-            raise subprocess.CalledProcessError(process.returncode, args)
+            raise subprocess.CalledProcessError(process.returncode, args, output=result)
         return result.strip() if capture else None
 
 
@@ -83,9 +84,25 @@ def postgres():
                        stderr=subprocess.DEVNULL, check=False)
 
 
+def bootstrap_maven():
+    command = ["scripts/with-java21", "./mvnw", "--version"]
+    for attempt in range(1, 4):
+        try:
+            print(run(command, 40, capture=True, merge_stderr=True), flush=True)
+            return
+        except subprocess.CalledProcessError as error:
+            output = error.output or ""
+            print(output, flush=True)
+            if attempt == 3 or not re.search(r"(?:wget|curl): Failed to fetch https://", output):
+                raise
+            print(f"Maven distribution download failed on attempt {attempt}; retrying bootstrap only.", flush=True)
+            time.sleep(2 * attempt)
+
+
 def package():
     if (ROOT / ".env").exists():
         raise RuntimeError("Run the CI package check from a clean checkout without a local .env file")
+    bootstrap_maven()
     with postgres() as env:
         run(["scripts/with-java21", "./mvnw", "-B", "-ntp", "-Pproduction", "-Dspring.test.mockmvc.print=NONE",
              "clean", "verify"], 420, env=dict(env, CASHBACK_RUN_DB_TESTS="1", SPRING_PROFILES_ACTIVE="local",

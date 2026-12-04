@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CreditCard, LockKeyhole } from 'lucide-react';
 import { api } from './api';
 import { Empty, ErrorNotice, Field, Loading, money, Notice, PageHeader, Panel, readableDate, useAction, useLoad } from './ui';
@@ -111,6 +111,12 @@ export function Settings({ cards, refresh, onSelect, onLogout }: {
 }) {
   const action = useAction();
   const [deleting, setDeleting] = useState('');
+  const deletionTrigger = useRef<HTMLButtonElement>(null);
+
+  function cancelDeletion() {
+    setDeleting('');
+    deletionTrigger.current?.focus();
+  }
   return <>
     <PageHeader title="Settings" description="Manage cards, your local session and statement privacy." />
     <Panel title="Cards" subtitle="Use a nickname and, optionally, the last four digits.">
@@ -135,7 +141,10 @@ export function Settings({ cards, refresh, onSelect, onLogout }: {
       <div className="record-list settings-cards">{cards.map(card => <div className="review-row" key={card.id}>
         <div className="review-line"><div><strong>{card.nickname}</strong><p>{card.productKey === 'SYNTHETIC' ? 'Synthetic' : 'Issuer rules unverified'}
           {card.lastFour ? ' · •••• ' + card.lastFour : ''}</p></div>
-          <button className="button danger-outline" disabled={action.busy} onClick={() => setDeleting(deleting === card.id ? '' : card.id)}>
+          <button className="button danger-outline" disabled={action.busy} aria-expanded={deleting === card.id} onClick={event => {
+            deletionTrigger.current = event.currentTarget;
+            setDeleting(deleting === card.id ? '' : card.id);
+          }}>
             {deleting === card.id ? 'Close deletion' : 'Review card deletion'}</button></div>
         {deleting === card.id && <form className="form-stack review-editor" onSubmit={event => {
           event.preventDefault();
@@ -149,7 +158,7 @@ export function Settings({ cards, refresh, onSelect, onLogout }: {
         }}><p>Delete this card and its statements, transactions, refunds and reconciliation results.</p>
           <Field label="Current password"><input name="password" type="password" autoComplete="current-password" maxLength={72} required /></Field>
           <div className="button-row"><button className="button danger" disabled={action.busy}>Delete card</button>
-            <button type="button" className="button secondary" onClick={() => setDeleting('')}>Cancel</button></div></form>}
+            <button type="button" className="button secondary" onClick={cancelDeletion}>Cancel</button></div></form>}
       </div>)}</div>
     </Panel>
     <Panel title="Privacy and local account" action={<LockKeyhole size={21} aria-hidden />}>

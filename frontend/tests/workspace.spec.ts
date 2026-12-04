@@ -167,8 +167,8 @@ test.describe('published synthetic data', () => {
     await expect(page.getByText('₹300.00', { exact: true })).toBeVisible();
   });
 
-  test('complaint uses the backend draft and copies it without a send action', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  test('complaint uses the backend draft and copies it without a send action', async ({ page, context, browserName }) => {
+    if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await login(page, '/discrepancies');
     await demoCard(page);
     await page.getByRole('link', { name: 'View evidence for cashback in Feb 2026' }).click();
@@ -176,7 +176,9 @@ test.describe('published synthetic data', () => {
     await expect(page.getByLabel('Message')).toHaveValue(/1768\.00/);
     await page.getByRole('button', { name: 'Copy draft' }).click();
     await expect(page.getByText('Draft copied to clipboard.')).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('SYNTHETIC DEMONSTRATION');
+    if (browserName === 'chromium') {
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('SYNTHETIC DEMONSTRATION');
+    }
     await expect(page.getByRole('button', { name: 'Send email' })).toHaveCount(0);
   });
 
@@ -203,5 +205,103 @@ test.describe('published synthetic data', () => {
     if (process.env.CASHBACK_CAPTURE_EVIDENCE === '1') await page.screenshot({ path: resolve(evidence, evidencePrefix + '-dashboard-mobile.png'), fullPage: true });
     await page.setViewportSize({ width: 320, height: 720 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});
+
+test.describe('responsive and keyboard verification', () => {
+  test.beforeAll(async ({ browser }) => { await prepareDemo(browser); });
+
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    test(`synthetic workspace fits ${width}px`, async ({ page, browserName }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await login(page);
+      await demoCard(page);
+      const fits = async () => {
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      };
+
+      await expect(page.getByRole('heading', { name: 'Monthly cashback' })).toBeVisible();
+      const alternative = page.getByText('View chart values', { exact: true });
+      await alternative.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByText('Mar 2026 · Expected ₹1,200.00 · Credited ₹600.00')).toBeVisible();
+      await fits();
+      if (process.env.CASHBACK_CAPTURE_MATRIX === '1') {
+        await mkdir(evidence, { recursive: true });
+        await page.screenshot({ path: resolve(evidence, `${evidencePrefix}-${browserName}-${width}.png`) });
+      }
+      if (width < 741) {
+        await page.getByRole('button', { name: 'Open navigation' }).click();
+        await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toBeVisible();
+      } else {
+        await expect(page.getByRole('navigation', { name: 'Workspace navigation' })).toBeVisible();
+      }
+      await page.getByRole('navigation').getByRole('link', { name: 'Discrepancies' }).click();
+      await expect(page.getByRole('columnheader', { name: 'Status' })).toHaveCount(1);
+      await expect(page.getByRole('table').getByText('Potential discrepancy', { exact: true }).first()).toBeVisible();
+      await fits();
+      await page.getByRole('link', { name: 'View evidence for cashback in Feb 2026' }).click();
+      await page.getByRole('link', { name: 'Prepare complaint draft' }).click();
+      await expect(page.getByLabel('Message')).toHaveValue(/1768\.00/);
+      await expect(page.getByRole('button', { name: 'Send email' })).toHaveCount(0);
+      await fits();
+      await open(page, '/statements');
+      await expect(page.getByLabel('Statement file')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Upload statement' })).toBeInViewport();
+      await fits();
+    });
+  }
+
+  test('upload validation and inline deletion forms are accessible', async ({ page, browserName }) => {
+    const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    await page.setViewportSize({ width: 390, height: 844 });
+    await login(page, '/settings');
+    const card = page.locator('.review-row').filter({ hasText: label });
+    const trigger = card.getByRole('button', { name: 'Review card deletion' });
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    await expect(card.getByRole('button', { name: 'Close deletion' })).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press(tab);
+    await expect(card.getByLabel('Current password')).toBeFocused();
+    await page.keyboard.press(tab);
+    await expect(card.getByRole('button', { name: 'Delete card', exact: true })).toBeFocused();
+    await page.keyboard.press(tab);
+    await expect(card.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(card.getByLabel('Current password')).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+
+    await open(page, '/statements');
+    const file = page.getByLabel('Statement file');
+    await file.setInputFiles({ name: 'wrong.txt', mimeType: 'text/plain', buffer: Buffer.from('Synthetic fixture') });
+    await page.getByRole('button', { name: 'Upload statement' }).click();
+    await expect(page.getByRole('alert')).toContainText('supported text PDF');
+    expect((await new AxeBuilder({ page }).include('main')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([]);
+  });
+
+  test('mobile keyboard moves through menu and restores focus on Escape', async ({ page, browserName }) => {
+    const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    await page.setViewportSize({ width: 390, height: 844 });
+    await login(page);
+    const main = page.getByRole('main');
+    const toggle = page.getByRole('button', { name: 'Open navigation' });
+    await expect(main).toBeFocused();
+    await page.keyboard.press('Shift+' + tab);
+    await expect(toggle).toBeFocused();
+    expect(await toggle.evaluate(button => getComputedStyle(button).outlineStyle)).toBe('solid');
+    await page.keyboard.press('Enter');
+    const nav = page.getByRole('navigation', { name: 'Mobile navigation' });
+    await expect(nav).toBeVisible();
+    await page.keyboard.press(tab);
+    await expect(nav.getByRole('link').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(nav).toBeHidden();
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press(tab);
+    await page.keyboard.press('Enter');
+    await expect(nav).toBeHidden();
+    await expect(toggle).toBeFocused();
   });
 });

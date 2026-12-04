@@ -109,6 +109,7 @@ function Workspace({ route, session, onLogout }: { route: string; session: Sessi
   const [allCards, setAllCards] = useState(false);
   const [menu, setMenu] = useState(false);
   const main = useRef<HTMLElement>(null);
+  const mobileToggle = useRef<HTMLButtonElement>(null);
   const action = useAction();
   const activeCard = allCards ? undefined : cards.data?.find(item => item.id === selected) ?? cards.data?.[0];
   const activePath = route.split('?')[0];
@@ -117,12 +118,29 @@ function Workspace({ route, session, onLogout }: { route: string; session: Sessi
   }, [activePath]);
 
   const select = (id: string) => { setSelected(id || null); setAllCards(!id); };
-  function navigateMobile(path: string) { setMenu(false); go(path); }
-  const links = nav.map(item => {
+  function closeNavigation() {
+    setMenu(false);
+    mobileToggle.current?.focus();
+  }
+
+  function navigateMobile(path: string) {
+    if (route === path) closeNavigation();
+    else {
+      setMenu(false);
+      go(path);
+    }
+  }
+
+  const links = (mobile = false) => nav.map(item => {
     const Icon = item.icon;
     const active = activePath === item.to || activePath.startsWith(item.to + '/');
     return <a key={item.to} href={'#' + item.to} className={active ? 'nav-link active' : 'nav-link'}
-      aria-current={active ? 'page' : undefined} onClick={() => setMenu(false)}><Icon size={18} aria-hidden />{item.label}</a>;
+      aria-current={active ? 'page' : undefined} onClick={event => {
+        if (mobile && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+          event.preventDefault();
+          navigateMobile(item.to);
+        }
+      }}><Icon size={18} aria-hidden />{item.label}</a>;
   });
 
   function page() {
@@ -145,7 +163,7 @@ function Workspace({ route, session, onLogout }: { route: string; session: Sessi
     <a href="#main-content" className="skip-link" onClick={event => { event.preventDefault(); main.current?.focus(); }}>Skip to content</a>
     <aside className="sidebar">
       <a href="#/dashboard" aria-label="Cashback Detective overview" className="sidebar-brand"><Brand /></a>
-      <nav aria-label="Workspace navigation">{links}</nav>
+      <nav aria-label="Workspace navigation">{links()}</nav>
       <div className="sidebar-bottom"><a className="demo-nav" href="#/demo"><ShieldCheck size={17} aria-hidden />Synthetic demo<ArrowRight size={15} aria-hidden /></a></div>
     </aside>
     <div className="workspace-content">
@@ -159,11 +177,16 @@ function Workspace({ route, session, onLogout }: { route: string; session: Sessi
             </select>
           </label>
           <button className="icon-button desktop-log-out" aria-label="Sign out" title="Sign out" onClick={() => void action.run(onLogout)}><LogOut size={18} aria-hidden /></button>
-          <button className="icon-button mobile-menu" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu}
+          <button ref={mobileToggle} className="icon-button mobile-menu" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu}
             aria-controls={menu ? 'mobile-navigation' : undefined} onClick={() => setMenu(!menu)}>{menu ? <X aria-hidden /> : <Menu aria-hidden />}</button>
         </div>
       </header>
-      {menu && <nav className="mobile-navigation" aria-label="Mobile navigation" id="mobile-navigation">{links}
+      {menu && <nav className="mobile-navigation" aria-label="Mobile navigation" id="mobile-navigation" onKeyDown={event => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          closeNavigation();
+        }
+      }}>{links(true)}
         <button className="button secondary" onClick={() => navigateMobile('/demo')}>Synthetic demo</button>
         <button className="button secondary" onClick={() => void action.run(onLogout)}>Sign out</button></nav>}
       <main id="main-content" className="content" tabIndex={-1} ref={main}>

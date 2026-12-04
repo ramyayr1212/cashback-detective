@@ -1,6 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const packagedUrl = process.env.CASHBACK_PACKAGED_URL;
+const engine = process.env.CASHBACK_BROWSER_ENGINE ?? 'chromium';
+const profiles = { chromium: 'Desktop Chrome', firefox: 'Desktop Firefox', webkit: 'Desktop Safari' } as const;
+if (engine !== 'chromium' && engine !== 'firefox' && engine !== 'webkit') {
+  throw new Error('CASHBACK_BROWSER_ENGINE must be chromium, firefox or webkit.');
+}
+
+const packagedUrl = process.env.CASHBACK_PACKAGED_URL || undefined;
 const vitePort = Number(process.env.CASHBACK_TEST_VITE_PORT ?? 5173);
 if (!Number.isInteger(vitePort) || vitePort < 1024 || vitePort > 65535) {
   throw new Error('CASHBACK_TEST_VITE_PORT must be an unprivileged TCP port.');
@@ -16,7 +22,7 @@ export default defineConfig({
   expect: { timeout: 8_000 },
   reporter: 'list',
   use: {
-    ...devices['Desktop Chrome'],
+    ...devices[profiles[engine]],
     baseURL: packagedUrl ?? viteUrl,
     channel: process.env.CASHBACK_BROWSER_CHANNEL || undefined,
   },

@@ -39,3 +39,45 @@ Local Git-ignored evidence from the packaged Chrome run:
 - `evidence/screenshots/milestone-6.1-report-download.png` and `evidence/screenshots/milestone-6.1-report-preview.png`
 
 Milestone 6.2 approval is pending.
+
+## Milestone 6.2 · Automated monthly reconciliation
+
+Select a card on **Overview** and open **Monthly reconciliation**. Enable the schedule, set a day from 1 to 28, choose the local time and enter an IANA time zone. The proposed defaults are **disabled**, day **7**, **09:00**, **Asia/Kolkata**. The approved requirements specify monthly automation and durable state. They do not prescribe a day or imply that an issuer settles by then. The panel displays the latest 25 attempts, next due time or retry, last status and the selected dashboard cycle's potential cashback shortfall. Use **Refresh history** to fetch updated attempts and **Run manually** for the existing reconciliation form.
+
+### Execution and recovery
+
+- A slot chooses the latest billing cycle closed on its local scheduled date. The approved rule anchor determines cycle boundaries. In the absence of an approved policy, the existing day-one observation window is a placeholder and issuer-specific calculations remain unknown. That scheduled local date is the as-of date, including during catch-up. Processing uses current committed evidence whose transaction dates fall within the snapshot. A later manual run can reconcile updated evidence. Existing publication rules prevent an older as-of result from replacing a newer current publication.
+- The same engine calculates cashback and refunds. Missing coverage, ambiguous evidence and unverified terms stay subject to the existing insufficient-information rules. A scheduled execution is marked insufficient when any finding has that status. A successful execution can still contain pending or potential discrepancy findings.
+- Flyway V6 persists per-card settings and execution attempts. Manual and scheduled paths acquire the same owner and card locks. A scheduled transaction commits the snapshot, execution history and next slot together. A savepoint around engine work rolls back writes before a failed attempt can be recorded. The normal snapshot digest deduplicates manual and scheduled runs on identical inputs.
+- A failed attempt retries after 15 minutes, up to three recorded attempts per slot. Then the schedule advances. An unavailable database can leave the attempt unrecorded. On recovery, its due slot remains eligible. Changes to the schedule set a future slot. An unchanged save preserves the existing schedule and retry.
+- The application processes overdue slots after restart, at most one slot per card and 20 cards per poll. While the application is stopped, jobs do not execute. No emails, complaints or external notifications are sent. Schedule state and history are removed by supported card deletion.
+
+### Local configuration and API
+
+The Spring worker polls every 60 seconds, starting 10 seconds after startup. Operators can set `CASHBACK_AUTOMATION_WORKER_ENABLED=false` to pause the worker across all cards without changing saved schedules. `CASHBACK_AUTOMATION_POLL_MS` and `CASHBACK_AUTOMATION_INITIAL_DELAY_MS` control polling. Keep the default delays for normal local operation. The dashboard continues to show saved settings while the worker is paused. To see figures from new results, revisit Overview. The recently executed jobs list has a manual refresh.
+
+The authenticated endpoints are `GET /api/v1/cards/{cardId}/schedule` and CSRF-protected `PUT /api/v1/cards/{cardId}/schedule`. Update fields are `enabled`, `zoneId`, `monthlyDay`, and `localTime` (HH:mm). Both responses include the settings, next slot, next retry, latest execution and up to 25 history items. Another account receives 404. Status errors are safe codes. History references runs but contains no raw financial documents, card numbers or counterparty information.
+
+Missed schedules can take multiple polling intervals to catch up. The worker shares Spring's local scheduler with statement processing. High-volume schedules and prolonged outages have not been capacity-tested. Automatic re-runs of earlier slots after late imports, historical paging and hosted monitoring are outside this milestone. Issuer rules remain unverified.
+
+### Scheduled workflow evidence and regression results
+
+| Final suite | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Backend with PostgreSQL 17.12 | 79 | 0 | 0 |
+| Packaged Chrome | 19 | 0 | 0 |
+| Packaged Firefox | 19 | 0 | 0 |
+| Packaged WebKit | 19 | 0 | 0 |
+| Vite Chrome | 17 | 0 | 0 |
+| **Total suite executions** | **153** | **0** | **0** |
+
+Clean Java 21 production packaging, frontend type checking and lint passed. Verification commands were bounded and used temporary macOS idle-sleep protection for the long-running suites. The full Chrome suite was rerun after narrowing a dashboard amount selector to its original summary cards, because the new section also displays the amount. A separate focused packaged case passed for the live scheduled workflow.
+
+- **Financial proof** — Using the controlled integration clock, concurrent workers produced one February scheduled execution. Manual reconciliation with identical inputs returned the same run. The scheduled cash result was ₹1,768.00 expected, ₹0.00 credited and a ₹1,768.00 potential discrepancy. The same run checked the verified synthetic refund cases.
+- **Live scheduler proof** — The browser saved the schedule. The harness then moved its next slot to a synthetic past date in the disposable schema. The packaged Spring worker picked up the slot on its own. PostgreSQL verified the published February result joined to its successful execution history.
+- **Rollback and recovery** — A temporary PostgreSQL constraint rejected publication after earlier writes. No run or publication survived. A second worker recovered the same slot after its retry threshold. A separate packaged check placed an overdue slot in the database while the first JVM was stopped and verified catch-up on restart. A private database relay then interrupted connectivity briefly. The running worker left the slot due and published it once after reconnection. The shared database stayed up.
+- **Isolation and cleanup** — Unauthenticated, foreign-account and missing-CSRF test requests were rejected. The disposable schema, test credentials, quarantine and application processes were cleaned up.
+
+The initial SQL proof ran after a later browser suite had reseeded and replaced the current demo publication. The successful focused proof ran before reseeding and checked the scheduled record while it was still published.
+
+Git-ignored browser evidence is in `evidence/screenshots/milestone-6.2-automation-history.png` and `evidence/screenshots/milestone-6.2-automation-mobile.png`. Milestone 6.3 approval is pending.

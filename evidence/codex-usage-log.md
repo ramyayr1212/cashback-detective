@@ -169,6 +169,15 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Final results** — Backend 72, packaged Chrome 18, Firefox 18, WebKit 18 and Vite Chrome 16 passed. Zero final failures or skips. Type checking, lint and production packaging passed. Browser export and PostgreSQL confirmed INR 1,768.00 expected, INR 0.00 credited and INR 1,768.00 potential discrepancy. Sample PDF and CSV and workflow screenshot are local Git-ignored synthetic evidence.
 - **Evidence and approval** — [Milestone 6.1 review](../docs/06-review.md) and [traceability update](../docs/04-traceability.md#milestone-61-verification-update). Approval for Milestone 6.2 is pending.
 
+## December 4, 2026 · Milestone 6.2 automated monthly reconciliation
+
+- **Actual prompt excerpts** — “Proceed to Milestone 6.2 — Automated Monthly Reconciliation only.” “Use an injectable clock or controlled test time rather than waiting for actual monthly execution.” “Do not invent real bank cashback policies or claim that scheduled jobs execute while the application is stopped.”
+- **Model and effort** — GPT-6 family identified in the session. Exact variant and reasoning effort unavailable. No model override selected.
+- **Decisions** — Kept per-card automation disabled by default, proposed the 7th at 09:00 Asia/Kolkata, and reused the locked snapshot engine. Used PostgreSQL slot state, a savepoint and durable attempts instead of a separate job service. Exposed a maximum of 25 attempts in the dashboard.
+- **Tools and corrections** — Used Maven, PostgreSQL, Playwright, a controlled test clock, temporary macOS idle-sleep protection and a disposable private database relay. Scoped an existing exact-amount assertion to the intended dashboard summaries after the automation panel introduced another occurrence. Isolated the SQL proof from a later browser demo reseed that otherwise replaced the current publication.
+- **Observed results** — Backend 79, packaged Chrome 19, Firefox 19, WebKit 19 and Vite Chrome 17 passed. Zero final suite failures or skips. The separate focused packaged check passed. Scheduled February publication was INR 1,768.00 expected, INR 0.00 credited and INR 1,768.00 potential difference. Observed catch-up on restart and recovery after a connection interruption without duplicate history.
+- **Evidence and approval** — [Milestone 6.2](../docs/06-review.md#milestone-62--automated-monthly-reconciliation) and [traceability](../docs/04-traceability.md#milestone-62-verification-update). Two local Git-ignored screenshots show the synthetic workflow. Approval for the next milestone is pending.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

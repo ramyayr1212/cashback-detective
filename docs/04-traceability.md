@@ -76,3 +76,13 @@ The matrix records six fully verified, eight partially implemented and two block
 | N04 | **Partially implemented** | Keyboard report download and accessible feedback are verified in the browser. PDF/UA tagging and screen-reader testing remain open. |
 
 The latest baseline count is seven fully verified, seven partially implemented and two blocked by external issuer verification. The Stage 4 and Stage 5 records above preserve the status as of those stages.
+
+## Milestone 6.2 verification update
+
+| ID | Current status | New evidence |
+| --- | --- | --- |
+| F10 | **Fully verified for the supported local synthetic scope** | Opt-in monthly scheduling, durable status and retries, manual overlap, restart recovery, missing-input handling and February synthetic results are covered. Manual late-import reruns remain available. No external notifications are sent. [Automation verification](06-review.md#milestone-62--automated-monthly-reconciliation) |
+| N01 | **Partially implemented** | Schedule reads and writes are owner-scoped and updates preserve CSRF. Hosted confidentiality and full account lifecycle requirements remain open. |
+| N05 | **Partially implemented** | The PostgreSQL-backed worker and V6 migration are verified locally. CI and hosted operational gates remain open. |
+
+The latest baseline count is eight fully verified, six partially implemented and two blocked by external issuer verification.

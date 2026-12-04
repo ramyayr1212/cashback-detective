@@ -223,6 +223,15 @@ class ReconciliationService {
         return new Submission(repository.run(owner, run), existing.isEmpty());
     }
 
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NESTED)
+    public Run reconcileScheduled(UUID owner, UUID card, Period cycle, LocalDate asOf) {
+        return reconcile(owner, card, cycle.start(), cycle.endExclusive(), asOf, "automation-" + UUID.randomUUID()).run();
+    }
+
+    Period lastClosedCycle(UUID owner, UUID card, LocalDate scheduledDate) {
+        return MonthlySchedule.lastClosedCycle(scheduledDate, cycleDay(owner, ledger.card(owner, card).productKey()));
+    }
+
     private int cycleDay(UUID owner, String product) {
         return approved(owner, product).stream().mapToInt(version -> version.policy().cycleDay()).findFirst().orElse(1);
     }

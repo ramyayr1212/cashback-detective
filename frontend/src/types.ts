@@ -49,3 +49,12 @@ export type Run = { id: string; cardId: string; cycle: Period; asOf: string; sta
 export type Totals = { expectedAmount: Money; creditedAmount: Money; unknownExpected: number; counts: Partial<Record<Status, number>> };
 export type DashboardData = { currency: string; cashback: Totals; refunds: Totals; currentRunIds: string[] };
 export type Draft = { subject: string; body: string; evidence: { resultId: string; runId: string; subjectType: Subject; statementIds: string[]; purchaseRows: string[]; confirmedCredits: Credit[] }[] };
+
+export type ScheduleInput = { enabled: boolean; zoneId: string; monthlyDay: number; localTime: string };
+export type ScheduleExecution = {
+  scheduledAt: string; attempt: number; finishedAt: string; cycleStart: string; cycleEndExclusive: string;
+  asOf: string; status: 'SUCCEEDED' | 'FAILED' | 'INSUFFICIENT_INFORMATION'; errorCode: string | null; runId: string | null;
+};
+export type AutomationSchedule = ScheduleInput & {
+  nextRunAt: string | null; nextRetryAt: string | null; lastExecution: ScheduleExecution | null; history: ScheduleExecution[];
+};

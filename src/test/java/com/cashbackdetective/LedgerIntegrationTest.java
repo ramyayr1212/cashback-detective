@@ -42,8 +42,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "cashback.import-delay-ms=50")
-@Import(LedgerIntegrationTest.ShortSessions.class)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"cashback.import-delay-ms=50", "cashback.automation.worker-enabled=false"})
+@Import({LedgerIntegrationTest.ShortSessions.class, LedgerIntegrationTest.ControlledAutomationClock.class})
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "CASHBACK_RUN_DB_TESTS", matches = "1")
 class LedgerIntegrationTest {
@@ -54,6 +54,13 @@ class LedgerIntegrationTest {
     @Autowired JdbcClient db;
     @Autowired ObjectMapper json;
     @Autowired PasswordEncoder passwords;
+    @Autowired TestClock automationClock;
+    @Autowired ReconciliationAutomation automation;
+    @Autowired AutomationRepository automationRepository;
+    @Autowired LedgerRepository ledgerRepository;
+    @Autowired ReconRepository reconRepository;
+    @Autowired ReconciliationService reconciliationService;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactionManager;
     private Login alice;
     private Login bob;
 
@@ -76,6 +83,7 @@ class LedgerIntegrationTest {
 
     @BeforeEach
     void accounts() throws Exception {
+        automationClock.at("2026-03-05T00:00:00Z");
         alice = signIn(true);
         bob = signIn(false);
     }
@@ -270,6 +278,150 @@ class LedgerIntegrationTest {
         assertThat(pending).contains("Status,pending", "Potential cashback discrepancy,None established");
     }
 
+    @Test
+    void automationStartsDisabledAndSettingsAreOwnerScoped() throws Exception {
+        String card = card(alice);
+        var original = schedule(alice, card);
+        assertThat(original.path("enabled").asBoolean()).isFalse();
+        assertThat(original.path("zoneId").asText()).isEqualTo("Asia/Kolkata");
+        mvc.perform(get("/api/v1/cards/{card}/schedule",card)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/cards/{card}/schedule",card).session(bob.session())).andExpect(status().isNotFound());
+        mvc.perform(put("/api/v1/cards/{card}/schedule",card).session(alice.session())
+                .contentType("application/json").content(json.writeValueAsString(scheduleInput(true))))
+                .andExpect(status().isForbidden());
+        send(bob,put("/api/v1/cards/{card}/schedule", card),scheduleInput(true),404);
+        var invalid = send(alice,put("/api/v1/cards/{card}/schedule",card),
+                Map.of("enabled",true,"monthlyDay",6,"zoneId","Invalid/Test","localTime","09:00"),422);
+        assertThat(invalid.path("code").asText()).isEqualTo("INVALID_SCHEDULE_ZONE");
+        enableSchedule(card);
+        send(alice,put("/api/v1/cards/{card}/schedule",card),scheduleInput(false),200);
+        automationClock.at("2026-03-07T03:30:00Z");
+        automation.poll();
+        var disabled = schedule(alice, card);
+        assertThat(disabled.path("nextRunAt").isNull()).isTrue();
+        assertThat(disabled.path("history").isEmpty()).isTrue();
+    }
+
+    @Test
+    void failureRollsBackPartialPublicationAndRestartedWorkerRetriesSameSlot() throws Exception {
+        String card = card(alice);
+        enableSchedule(card);
+        UUID cardId = UUID.fromString(card);
+        db.sql("alter table reconciliation_request add constraint synthetic_request_failure "
+                + "check(card_id <> '" + cardId + "') not valid").update();
+        try {
+            automationClock.at("2026-03-06T03:31:00Z");
+            pollConcurrently();
+            var failed = schedule(alice, card);
+            assertThat(failed.path("history").size()).isEqualTo(1);
+            assertThat(failed.path("lastExecution").path("status").asText()).isEqualTo("FAILED");
+            assertThat(failed.path("lastExecution").path("errorCode").asText()).isEqualTo("DATA_UNAVAILABLE");
+            assertThat(failed.path("lastExecution").path("runId").isNull()).isTrue();
+            assertThat(failed.path("nextRetryAt").asText()).isEqualTo("2026-03-06T03:46:00Z");
+            assertThat(db.sql("select count(*) from reconciliation_run where card_id=:card")
+                    .param("card",cardId).query(Integer.class).single()).isZero();
+            assertThat(db.sql("select count(*) from published_reconciliation where card_id=:card")
+                    .param("card",cardId).query(Integer.class).single()).isZero();
+        } finally {
+            db.sql("alter table reconciliation_request drop constraint synthetic_request_failure").update();
+        }
+
+        var restarted = new ReconciliationAutomation(automationRepository, ledgerRepository, reconRepository,
+                reconciliationService, transactionManager, automationClock);
+        automationClock.at("2026-03-06T03:45:59Z");
+        restarted.poll();
+        assertThat(schedule(alice, card).path("history").size()).isEqualTo(1);
+        automationClock.at("2026-03-08T00:00:00Z");
+        restarted.poll();
+        restarted.poll();
+        var recovered = schedule(alice, card);
+        assertThat(recovered.path("history").size()).isEqualTo(2);
+        var last = recovered.path("lastExecution");
+        assertThat(last.path("attempt").asInt()).isEqualTo(2);
+        assertThat(last.path("status").asText()).isEqualTo("INSUFFICIENT_INFORMATION");
+        assertThat(last.path("asOf").asText()).isEqualTo("2026-03-06");
+        assertThat(recovered.path("nextRunAt").asText()).isEqualTo("2026-04-06T03:30:00Z");
+        var finding = finding(alice,last.path("runId").asText(),"2026-02-01");
+        assertThat(finding.path("status").asText()).isEqualTo("INSUFFICIENT_INFORMATION");
+        assertThat(finding.path("difference").isNull()).isTrue();
+        assertThat(finding.path("reasonCodes").toString()).contains("MISSING_EARNING_COVERAGE");
+    }
+
+    @Test
+    void overlappingManualAndScheduledRunsShareOneSnapshot() throws Exception {
+        String card = card(alice);
+        enableSchedule(card);
+        automationClock.at("2026-03-06T03:30:00Z");
+        UUID cardId = UUID.fromString(card);
+        UUID ownerId = db.sql("select owner_id from credit_card where id=:card")
+                .param("card",cardId).query(UUID.class).single();
+        var barrier = new java.util.concurrent.CyclicBarrier(2);
+        String manualRun;
+        try (var workers = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var scheduled = workers.submit(() -> {
+                barrier.await(5,java.util.concurrent.TimeUnit.SECONDS);
+                automation.poll();
+                return null;
+            });
+            var manual = workers.submit(() -> {
+                barrier.await(5,java.util.concurrent.TimeUnit.SECONDS);
+                return reconciliationService.reconcile(ownerId, cardId,
+                        java.time.LocalDate.parse("2026-02-01"), java.time.LocalDate.parse("2026-03-01"),
+                        java.time.LocalDate.parse("2026-03-06"), "parallel-manual").run().id().toString();
+            });
+            scheduled.get(10,java.util.concurrent.TimeUnit.SECONDS);
+            manualRun = manual.get(10,java.util.concurrent.TimeUnit.SECONDS);
+        }
+        var history = schedule(alice, card).path("history");
+        assertThat(history.size()).isEqualTo(1);
+        assertThat(history.get(0).path("runId").asText()).isEqualTo(manualRun);
+        assertThat(db.sql("select count(*) from reconciliation_run where card_id=:card")
+                .param("card",cardId).query(Integer.class).single()).isEqualTo(1);
+    }
+
+    private void pollConcurrently() throws Exception {
+        try (var workers = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var first = workers.submit(automation::poll);
+            var second = workers.submit(automation::poll);
+            first.get(10,java.util.concurrent.TimeUnit.SECONDS);
+            second.get(10,java.util.concurrent.TimeUnit.SECONDS);
+        }
+    }
+
+    private void enableSchedule(String card) throws Exception {
+        send(alice,put("/api/v1/cards/{card}/schedule",card),scheduleInput(true),200);
+    }
+
+    private static Map<String,Object> scheduleInput(boolean enabled) {
+        return Map.of("enabled",enabled,"monthlyDay",6,"zoneId","Asia/Kolkata","localTime","09:00");
+    }
+
+    private JsonNode schedule(Login user, String card) throws Exception {
+        return read(mvc.perform(get("/api/v1/cards/{card}/schedule",card).session(user.session()))
+                .andExpect(status().isOk()).andReturn());
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class ControlledAutomationClock {
+        @Bean
+        @org.springframework.context.annotation.Primary
+        TestClock testAutomationClock() {
+            return new TestClock();
+        }
+    }
+
+    static final class TestClock extends java.time.Clock {
+        private volatile Instant instant = Instant.EPOCH;
+
+        void at(String value) {
+            instant = Instant.parse(value);
+        }
+
+        @Override public java.time.ZoneId getZone() { return java.time.ZoneOffset.UTC; }
+        @Override public java.time.Clock withZone(java.time.ZoneId zone) { return java.time.Clock.fixed(instant, zone); }
+        @Override public Instant instant() { return instant; }
+    }
+
     private static final Path DEMO = Path.of("fixtures/synthetic/reconciliation");
 
     @Test
@@ -312,7 +464,16 @@ class LedgerIntegrationTest {
         String january = run(alice,card,"2026-01-01","2026-02-01","2026-02-06","january",202);
         assertFinding(finding(alice,january,"2026-01-01"), "MATCHED","200.00","200.00","0.00");
         assertFinding(finding(alice,january,full), "MATCHED","800.00","800.00","0.00");
-        String february = run(alice,card,"2026-02-01","2026-03-01","2026-03-06","february",202);
+        enableSchedule(card);
+        automationClock.at("2026-03-06T03:30:00Z");
+        pollConcurrently();
+        var lastScheduled = schedule(alice, card).path("lastExecution");
+        assertThat(lastScheduled.path("status").asText()).isEqualTo("SUCCEEDED");
+        assertThat(lastScheduled.path("cycleStart").asText()).isEqualTo("2026-02-01");
+        assertThat(lastScheduled.path("scheduledAt").asText()).isEqualTo("2026-03-06T03:30:00Z");
+        assertThat(schedule(alice, card).path("history").size()).isEqualTo(1);
+        String february = run(alice,card,"2026-02-01","2026-03-01","2026-03-06","february",200);
+        assertThat(february).isEqualTo(lastScheduled.path("runId").asText());
         var missing = finding(alice,february,"2026-02-01");
         assertFinding(missing,"POTENTIAL_DISCREPANCY","1768.00","0.00","1768.00");
         assertFinding(finding(alice,february,partial),"POTENTIAL_DISCREPANCY","500.00","200.00","300.00");

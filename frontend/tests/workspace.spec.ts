@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const label = 'Harbor · Synthetic demo';
@@ -128,6 +128,48 @@ test('network and server errors show actionable messages and recover', async ({ 
 test.describe('published synthetic data', () => {
   test.beforeAll(async ({ browser }) => { await prepareDemo(browser); });
 
+  test('dashboard saves monthly automation settings and shows execution history', async ({ page }) => {
+    await login(page);
+    await demoCard(page);
+    const heading = page.getByRole('heading', { name: 'Monthly reconciliation' });
+    const panel = heading.locator('xpath=ancestor::section[1]');
+    const toggle = page.getByLabel('Enable monthly reconciliation');
+    const save = page.getByRole('button', { name: 'Save automation settings' });
+    const marker = process.env.CASHBACK_AUTOMATION_FIXTURE_MARKER;
+    await expect(toggle).not.toBeChecked();
+    if (marker) await expect(panel.getByText('No scheduled executions yet.')).toBeVisible();
+    await expect(page.getByLabel('Day of month')).toHaveValue('7');
+    await expect(page.getByLabel('Local run time')).toHaveValue('09:00');
+    await expect(page.getByLabel('Time zone')).toHaveValue('Asia/Kolkata');
+    await toggle.check();
+    await save.click();
+    await expect(panel.getByText('Automation settings saved.')).toBeVisible();
+    await expect(panel.getByText('Enabled', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('link', { name: 'Run manually' })).toHaveAttribute('href', '#/cashback');
+
+    if (marker) {
+      const card = await page.getByRole('combobox', { name: 'Active card' }).inputValue();
+      await writeFile(marker, card);
+      await page.getByLabel('Billing cycle').selectOption({ label: 'Feb 2026' });
+      await expect(panel.getByText('₹1,768', { exact: true })).toBeVisible();
+      await expect.poll(async () => {
+        await panel.getByRole('button', { name: 'Refresh history' }).click();
+        return await panel.getByText('2026-02-01 to 2026-03-01 (exclusive) · Attempt 1').isVisible();
+      }, { timeout: 15_000 }).toBe(true);
+      await expect(panel.getByText('Succeeded', { exact: true }).first()).toBeVisible();
+      await mkdir(evidence, { recursive: true });
+      await page.getByRole('heading', { name: 'Monthly reconciliation' }).scrollIntoViewIfNeeded();
+      await panel.screenshot({ path: resolve(evidence, 'milestone-6.2-automation-history.png') });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({ path: resolve(evidence, 'milestone-6.2-automation-mobile.png'), fullPage: true });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= 390)).toBe(true);
+    }
+
+    await toggle.uncheck();
+    await save.click();
+    await expect(panel.getByText('Disabled', { exact: true })).toBeVisible();
+  });
+
   test('selected cycle downloads masked PDF and CSV reports and handles stale results', async ({ page, browserName }) => {
     await login(page, '/cashback');
     await demoCard(page);
@@ -178,7 +220,7 @@ test.describe('published synthetic data', () => {
     await demoCard(page);
     await expect(page.getByRole('heading', { name: 'Monthly cashback' })).toBeVisible();
     await page.getByLabel('Billing cycle').selectOption({ label: 'Feb 2026' });
-    await expect(page.getByText('₹1,768', { exact: true })).toHaveCount(2);
+    await expect(page.locator('.stats-grid').getByText('₹1,768', { exact: true })).toHaveCount(2);
     await expect(page.getByRole('heading', { name: 'Refund summary' })).toBeVisible();
     expect(await page.locator('.expected-bar').first().evaluate(bar => bar.getBoundingClientRect().height)).toBeGreaterThan(0);
     await page.getByText('View chart values').click();

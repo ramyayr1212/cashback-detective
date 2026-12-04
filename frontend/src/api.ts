@@ -1,5 +1,5 @@
 import type {
-  Card, CreditLink, DashboardData, Draft, Entry, LinkType, Page, Product, Refund, RefundInput, RefundView,
+  AutomationSchedule, ScheduleInput, Card, CreditLink, DashboardData, Draft, Entry, LinkType, Page, Product, Refund, RefundInput, RefundView,
   Result, ReviewRow, Rule, Run, Session, Statement, Transaction, Version, VersionInput,
 } from './types';
 
@@ -37,6 +37,7 @@ const messages: Record<string, string> = {
   RULE_ALREADY_EXISTS: 'This product already has a rule set. Open it to add a version.',
   ISSUER_TERMS_NOT_VERIFIED: 'Issuer approval is unavailable until the source terms are verified.',
   RECONCILIATION_STALE: 'The source data changed. Run the cycle again before preparing a draft or report.',
+  INVALID_SCHEDULE_ZONE: 'Choose a valid IANA time zone such as Asia/Kolkata.',
   REPORT_EMPTY: 'This cycle has no findings to export.',
   REPORT_LIMIT: 'This cycle contains too many findings to export. The findings remain available for review.',
   OVERDUE_SHORTFALL_REQUIRED: 'Select a current overdue shortfall with enough supporting evidence.',
@@ -200,6 +201,8 @@ export async function list<T>(path: string, signal?: AbortSignal): Promise<T[]> 
 }
 
 export const api = {
+  schedule: (card: string, signal?: AbortSignal) => client.get<AutomationSchedule>(`/cards/${card}/schedule`, signal),
+  saveSchedule: (card: string, input: ScheduleInput) => client.write<AutomationSchedule>(`/cards/${card}/schedule`, 'PUT', input),
   cards: (signal?: AbortSignal) => list<Card>('/cards', signal),
   card: (input: Pick<Card, 'productKey' | 'nickname' | 'lastFour'>) => client.write<Card>('/cards', 'POST', input),
   deleteCard: (id: string, password: string) => client.write<void>('/cards/' + id, 'DELETE', { password }),

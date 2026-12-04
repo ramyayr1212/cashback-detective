@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, CircleAlert, Clock3, Coins, CreditCard, RotateCcw, TrendingUp, Upload, Wallet } from 'lucide-react';
+import { Automation } from './automation';
 import { api } from './api';
 import { isDemo } from './demo';
 import { cents, Empty, ErrorNotice, Loading, money, PageHeader, Panel, readableDate, Stat, StatusBadge, useLoad } from './ui';
@@ -123,6 +124,7 @@ export function Dashboard({ card, cards }: { card?: Card; cards: Card[] }) {
           <Empty title="No potential discrepancies in this view"><a href={cards.length ? '#/cashback' : '#/settings'} className="inline-link">{cards.length ? 'Open cashback analysis' : 'Add a card'}<ArrowRight size={15} aria-hidden /></a></Empty>}
       </Panel>
     </>}
+    <Automation card={card} potentialCashback={source.data ? money(total(potential, 'difference'), true) : '—'} />
   </>;
 }
 function RotateIcon() { return <span className="stat-icon"><RotateCcw size={18} aria-hidden /></span>; }

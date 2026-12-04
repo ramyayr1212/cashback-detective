@@ -150,3 +150,13 @@ Baseline coverage remains nine fully verified, five partial and two externally b
 | F01, F03 | Externally blocked | Issuer-specific validation still requires verified statement formats and terms. The release uses fictional fixtures and rules. |
 
 Coverage remains nine fully verified, five partial and two externally blocked. See the [Stage 7 completion report](07-deployment-completion.md).
+
+## Stage 8.1 CI preparation
+
+| Requirement | Status | Milestone 8.1 evidence |
+| --- | --- | --- |
+| N05 | Partially implemented | CI workflow prepared with PostgreSQL backend tests, frontend checks, browser matrix, production JAR transfer and synthetic Compose verification. GitHub-hosted results and hosted operation are pending. |
+| F02, F05–F10, N03, N06 | Fully verified in the documented local synthetic scope | Proposed CI reuses existing packaged checks, including exact February CSV amounts, privacy boundaries, duplicate prevention and scheduler tests. Baseline scope is unchanged. |
+| N01, N02 | Partially implemented | Automation uses generated credentials and disposable synthetic databases. Hosted and real-data controls remain open. |
+
+Coverage stays at nine fully verified, five partial and two externally blocked. See [automation preparation](08-automation.md).

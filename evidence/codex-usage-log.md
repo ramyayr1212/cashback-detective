@@ -269,3 +269,11 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - Verified the current loopback readiness probe, app and DB health, private database network, non-root and read-only runtime. Reused the unchanged application and package verification records. No full package downloads, backend runs or browser runs were repeated for closure.
 - Reviewed OpenAI Academy public materials. The December 3 bootcamp listing was available. The challenge rubric, official lifecycle definitions and submission requirements could not be independently verified.
 - Recorded scope and security limits, a five-minute walkthrough and a Stage 8 checklist in the [completion report](../docs/07-deployment-completion.md). The report and release receipt were synchronized locally to the separate publication copy, with no update to the public branch, tag or assets.
+
+## Milestone 8.1 | Continuous integration preparation | December 4, 2026
+
+- Prompt summary. Prepare GitHub Actions checks for packaged frontend, PostgreSQL backend regressions, three browser engines and safe synthetic Compose startup. Synchronize the publication copy and await approval before any workflow execution on GitHub.
+- Model and reasoning effort. Exact model and effort were unavailable in the session metadata.
+- Verified five official GitHub Action tags against their commit SHAs. Ran checksum-verified Actionlint 1.7.12 and Python syntax checks. Tested from a disposable archive with pinned Node 26.13.1, Java 21 and fresh Docker databases. Used bounded child-process timeouts and temporary idle-sleep protection.
+- The first backend run had a session test failure because the harness omitted the local profile normally supplied by the developer's ignored environment file. Added the profile explicitly and reran the unchanged suite. Final results were 90 backend tests passed and 63 packaged browser tests passed, with 0 failed or skipped. Type checking, lint, frontend build, packaged JAR and synthetic Docker smoke check passed. Playwright Chromium, Firefox and WebKit each ran the ordinary and synthetic profiles.
+- No remote changes or hosted workflow runs were made. The published tag, assets and original history were preserved. See [CI workflow and verification](../docs/08-automation.md).

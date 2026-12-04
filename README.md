@@ -78,6 +78,10 @@ CASHBACK_SYNTHETIC_DEMO_TEST=1 CASHBACK_PACKAGED_URL=http://127.0.0.1:8088 npm t
 
 For PostgreSQL-backed backend tests, start the separate development database with `docker compose up -d --wait`, then run `CASHBACK_RUN_DB_TESTS=1 scripts/with-java21 ./mvnw -B -ntp -Pproduction clean verify` from the repository root. See the [Build guide](docs/04-build.md#milestone-45--production-integration) for browser verification and the production artifact boundaries.
 
+## Continuous integration
+
+See the [CI workflow and verification guide](docs/08-automation.md) for the locked frontend, disposable PostgreSQL, packaged browser matrix and synthetic Compose checks. The proposed workflow awaits approval for its first GitHub-hosted run.
+
 ## Architecture and limitations
 
 React and TypeScript render the frontend. Spring Boot serves it alongside the same-origin API and performs deterministic decimal reconciliation. PostgreSQL and Flyway persist the ledger, approved rule versions, evidence and scheduling history. See the [architecture](docs/architecture.md) and [capability traceability](docs/04-traceability.md).

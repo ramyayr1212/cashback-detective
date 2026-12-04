@@ -123,7 +123,9 @@ class SessionApi {
     @GetMapping
     Map<String, Object> state(Authentication user, CsrfToken token) {
         return Map.of("authenticated", user != null, "actions", user == null ? List.of("SIGN_IN") : List.of("SIGN_OUT"),
-                "csrfToken", token.getToken(), "csrfHeader", token.getHeaderName());
+                "csrfToken", token.getToken(), "csrfHeader", token.getHeaderName(),
+                "canCurate", user != null && user.getAuthorities().stream()
+                        .anyMatch(authority -> authority.getAuthority().equals("ROLE_CURATOR")));
     }
 
     @PostMapping

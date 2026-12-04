@@ -1,0 +1,198 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import type { Browser, Page } from '@playwright/test';
+import { mkdir, readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const label = 'Harbor · Synthetic demo';
+const unverified = 'Unverified policy · Synthetic data';
+const evidence = resolve('../evidence/screenshots');
+const credentialPath = process.env.CASHBACK_TEST_CREDENTIAL_FILE;
+type Credentials = { login: string; password: string };
+
+async function credentials(): Promise<Credentials> {
+  if (!credentialPath) throw new Error('Supply CASHBACK_TEST_CREDENTIAL_FILE for a local synthetic curator.');
+  return JSON.parse(await readFile(credentialPath, 'utf8')) as Credentials;
+}
+
+async function login(page: Page, destination = '/dashboard') {
+  const person = await credentials();
+  await page.goto('/#' + destination);
+  await page.getByLabel('Login', { exact: true }).fill(person.login);
+  await page.getByLabel('Password', { exact: true }).fill(person.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Active card' })).toBeVisible();
+}
+
+async function open(page: Page, route: string) {
+  await page.evaluate(path => { window.location.hash = path; }, route);
+}
+
+async function demoCard(page: Page, name = label) {
+  await page.getByRole('combobox', { name: 'Active card' }).selectOption({ label: name });
+}
+
+async function prepareDemo(browser: Browser) {
+  const page = await browser.newPage();
+  try {
+    await login(page, '/demo');
+    await page.getByRole('button', { name: 'Load synthetic demo' }).click();
+    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Monthly cashback' })).toBeVisible();
+  } finally { await page.close(); }
+}
+
+test('landing and authentication expose the synthetic entry and handle session expiry', async ({ page }) => {
+  const person = await credentials();
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Know where your rewards stand.' })).toBeVisible();
+  await page.getByRole('link', { name: 'Open synthetic demo' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await page.getByLabel('Login', { exact: true }).fill(person.login);
+  await page.getByLabel('Password', { exact: true }).fill('invalid-test-only');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('incorrect');
+  await page.getByLabel('Password', { exact: true }).fill(person.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Synthetic demonstration' })).toBeVisible();
+  await page.context().clearCookies();
+  await open(page, '/dashboard');
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByText('Your session ended. Please sign in again.')).toBeVisible();
+  expect(await page.evaluate(() => window.localStorage.length)).toBe(0);
+});
+
+test('statement upload validates inputs, reviews an unresolved row and detects a duplicate', async ({ page }) => {
+  await login(page, '/settings');
+  const nickname = 'Synthetic upload test ' + crypto.randomUUID().slice(0, 8);
+  await page.getByLabel('Nickname').fill(nickname);
+  await page.getByRole('button', { name: 'Add card' }).click();
+  await expect(page.getByRole('combobox', { name: 'Active card' })).toContainText(nickname);
+  await page.getByRole('combobox', { name: 'Active card' }).selectOption({ label: nickname });
+  await open(page, '/statements');
+  const upload = page.getByRole('button', { name: 'Upload statement' });
+  const file = page.getByLabel('Statement file');
+  await file.setInputFiles({ name: 'wrong.txt', mimeType: 'text/plain', buffer: Buffer.from('fictional') });
+  await upload.click();
+  await expect(page.getByRole('alert')).toContainText('supported text PDF');
+  const fixture = Buffer.from('posted_on,purchase_on,description,amount,kind,reference\n2026-11-10,,Synthetic Studio,100.123,PURCHASE,DEMO_FIX\n');
+  await file.setInputFiles({ name: 'review.csv', mimeType: 'text/csv', buffer: fixture });
+  await upload.click();
+  await expect(page.getByText('File received.', { exact: false })).toBeVisible();
+  await page.getByRole('link', { name: 'Open import' }).click();
+  await expect(page.getByText('Unresolved row')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Confirm import' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Review row' }).click();
+  await page.getByLabel('Posted date').fill('2026-11-10');
+  await page.getByLabel('Description').fill('Synthetic Studio');
+  await page.getByLabel('Signed amount (INR)').fill('100.12');
+  await page.getByLabel('Issuer reference').fill('DEMO_FIX');
+  await page.getByRole('button', { name: 'Save correction' }).click();
+  await expect(page.getByText('Synthetic Studio')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm import' }).click();
+  await expect(page.getByText('Import confirmed.', { exact: false })).toBeVisible();
+  await open(page, '/statements');
+  await page.getByLabel('Statement file').setInputFiles({ name: 'identical.csv', mimeType: 'text/csv', buffer: fixture });
+  await page.getByRole('button', { name: 'Upload statement' }).click();
+  await expect(page.getByText('This file already exists.', { exact: false })).toBeVisible();
+  await open(page, '/settings');
+  const card = page.locator('.review-row').filter({ hasText: nickname });
+  await card.getByRole('button', { name: 'Review card deletion' }).click();
+  await card.getByLabel('Current password').fill((await credentials()).password);
+  await card.getByRole('button', { name: 'Delete card', exact: true }).click();
+  await expect(page.getByText('Card and associated records deleted.')).toBeVisible();
+});
+
+test('network and server errors show actionable messages and recover', async ({ page }) => {
+  await login(page, '/settings');
+  await page.route('**/api/v1/dashboard*', route => route.abort());
+  await open(page, '/dashboard');
+  await expect(page.getByRole('alert')).toContainText('could not be reached');
+  await page.unroute('**/api/v1/dashboard*');
+  await page.route('**/api/v1/dashboard*', route => route.fulfill({ status: 503, json: { code: 'DATA_UNAVAILABLE' } }));
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByRole('alert')).toContainText('temporarily unavailable');
+  await page.unroute('**/api/v1/dashboard*');
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByRole('heading', { name: 'Cashback summary' })).toBeVisible();
+});
+
+test.describe('published synthetic data', () => {
+  test.beforeAll(async ({ browser }) => { await prepareDemo(browser); });
+
+  test('dashboard shows actual totals, a chart and February shortfall', async ({ page }) => {
+    await login(page);
+    await demoCard(page);
+    await expect(page.getByRole('heading', { name: 'Monthly cashback' })).toBeVisible();
+    await page.getByLabel('Billing cycle').selectOption({ label: 'Feb 2026' });
+    await expect(page.getByText('₹1,768', { exact: true })).toHaveCount(2);
+    await expect(page.getByRole('heading', { name: 'Refund summary' })).toBeVisible();
+    await page.getByText('View chart values').click();
+    await expect(page.getByText('Mar 2026 · Expected ₹1,200.00 · Credited ₹600.00')).toBeVisible();
+  });
+
+  test('cashback findings display all statuses and rule cap evidence', async ({ page }) => {
+    await login(page, '/discrepancies');
+    await page.getByRole('combobox', { name: 'Active card' }).selectOption('');
+    const table = page.getByRole('table');
+    for (const status of ['Matched', 'Pending', 'Potential discrepancy', 'Insufficient information']) {
+      await expect(table.getByText(status, { exact: true }).first()).toBeVisible();
+    }
+    await page.getByRole('link', { name: 'View evidence for cashback in May 2026' }).click();
+    await expect(page.getByRole('heading', { name: 'Reward calculations' })).toBeVisible();
+    await expect(page.getByText('Monthly cap ₹2,000.00', { exact: false })).toBeVisible();
+    await open(page, '/cashback');
+    await demoCard(page, unverified);
+    await expect(page.getByText('Insufficient information', { exact: true })).toBeVisible();
+  });
+
+  test('refund cases show full, partial and potentially delayed credits', async ({ page }) => {
+    await login(page, '/refunds');
+    await demoCard(page);
+    await expect(page.getByText('Synthetic return desk partial', { exact: true })).toBeVisible();
+    await expect(page.getByText('Expected ₹500.00 · Received ₹200.00', { exact: false })).toBeVisible();
+    await expect(page.getByText('Expected ₹800.00 · Received ₹800.00', { exact: false })).toBeVisible();
+    await expect(page.getByText('Expected ₹350.00 · Received ₹0.00', { exact: false })).toBeVisible();
+    await page.getByText('Synthetic return desk partial', { exact: true }).locator('../../..').getByRole('link', { name: 'View refund evidence' }).click();
+    await expect(page.getByRole('heading', { name: 'Refund evidence' })).toBeVisible();
+    await expect(page.getByText('₹300.00', { exact: true })).toBeVisible();
+  });
+
+  test('complaint uses the backend draft and copies it without a send action', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await login(page, '/discrepancies');
+    await demoCard(page);
+    await page.getByRole('link', { name: 'View evidence for cashback in Feb 2026' }).click();
+    await page.getByRole('link', { name: 'Prepare complaint draft' }).click();
+    await expect(page.getByLabel('Message')).toHaveValue(/1768\.00/);
+    await page.getByRole('button', { name: 'Copy draft' }).click();
+    await expect(page.getByText('Draft copied to clipboard.')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('SYNTHETIC DEMONSTRATION');
+    await expect(page.getByRole('button', { name: 'Send email' })).toHaveCount(0);
+  });
+
+  test('desktop and mobile layouts are navigable and pass the scoped axe audit', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1050 });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Know where your rewards stand.' })).toBeVisible();
+    expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations).toEqual([]);
+    await login(page);
+    await demoCard(page);
+    await expect(page.getByRole('heading', { name: 'Monthly cashback' })).toBeVisible();
+    expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations).toEqual([]);
+    if (process.env.CASHBACK_CAPTURE_EVIDENCE === '1') {
+      await mkdir(evidence, { recursive: true });
+      await page.screenshot({ path: resolve(evidence, 'milestone-4.4-dashboard-desktop.png') });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.keyboard.press('Tab');
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await expect(page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Refunds' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close navigation' }).click();
+    expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations).toEqual([]);
+    if (process.env.CASHBACK_CAPTURE_EVIDENCE === '1') await page.screenshot({ path: resolve(evidence, 'milestone-4.4-dashboard-mobile.png'), fullPage: true });
+    await page.setViewportSize({ width: 320, height: 720 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});

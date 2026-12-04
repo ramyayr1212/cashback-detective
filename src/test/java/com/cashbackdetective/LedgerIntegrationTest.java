@@ -258,6 +258,10 @@ class LedgerIntegrationTest {
 
     @Test
     void verifiedDatesCuratorAndIssuerApprovalAreEnforced() throws Exception {
+        mvc.perform(get("/api/v1/session").session(alice.session()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.canCurate").value(true));
+        mvc.perform(get("/api/v1/session").session(bob.session()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.canCurate").value(false));
         send(bob,post("/api/v1/rules"),Map.of("productKey","SYNTHETIC"),403);
         String rule = configureRule(alice,"SYNTHETIC");
         var policy = json.readTree(Files.readString(DEMO.resolve("policy.json")));

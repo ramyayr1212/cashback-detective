@@ -116,6 +116,15 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Observed outcomes** — Typecheck, lint and build passed. Backend 25 passed, packaged browser 10 passed, Vite browser 8 passed. No failures, errors or skips. Two clean JARs matched byte-for-byte and matched Milestone 4.5. Authenticated SQL confirmed V1–V3 and a persisted INR 1,768.00 synthetic shortfall. No test timeout occurred in this milestone. The packaged smoke process, schema and credentials were cleaned up.
 - **Evidence and decisions** — Captured and reviewed the actual local desktop/mobile synthetic screenshots. Retained the executable JAR outside Git. Recorded the [completion report](../docs/04-completion.md) and [traceability matrix](../docs/04-traceability.md), with partial criteria called out. Stage 5 approval is pending.
 
+## December 4, 2026 · Milestone 5.1 functional and financial QA
+
+- **Actual prompt excerpts** — “Complete Milestone 5.1: Functional and Financial Accuracy Testing only.” “Use independently calculated expected values rather than deriving test expectations from the implementation under test.” “Fix confirmed defects and add regression tests for each fix.”
+- **Model and effort** — GPT-6 family identified in the session. Exact variant and reasoning effort unavailable. No model override selected.
+- **Tools and decisions** — Reviewed Stage 4 coverage, calculated synthetic expectations independently with decimal arithmetic, and encoded literal expected values in JUnit. Used Maven, Flyway, PostgreSQL, Playwright, and bounded subprocesses under temporary macOS idle-sleep protection.
+- **Defect and recovery** — The targeted engine run had one failure across 22 cases. The targeted PostgreSQL API run had one failure across three cases. Both reproduced a false overdue refund after a purchase date correction. Added a deadline consistency check, bumped the engine version and used a Flyway migration to withdraw affected current findings without losing historical runs. Verified that reviewing the deadline restores pending status when appropriate.
+- **Observed final results** — Clean production build passed. Backend 50 passed, packaged browser 10 passed, Vite browser 8 passed. Zero failures, errors or skips in the final runs. Frontend type checking and linting passed. SQL observed migrations V1–V4 and the persisted synthetic INR 1,768.00 shortfall. No browser timeout occurred.
+- **Evidence** — [Requirements gap analysis, independent cases and results](../docs/05-testing.md). Verification used synthetic inputs only. Milestone 5.2 approval is pending.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

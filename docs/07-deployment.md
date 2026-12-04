@@ -79,7 +79,7 @@ Existing local commits retain the author and committer metadata recorded when th
 
 ## Milestone 7.2 | GitHub preparation
 
-The proposed publication is the public `cashback-detective` repository on GitHub with default branch `main`. Scope is the committed application source, reviewed synthetic fixtures and text evidence reachable from `main`. Local environment files, original financial documents, screenshots and private Codex refs are excluded from that scope. The repository-local author and committer use the approved name and GitHub noreply address. The planned owner is `ramyayr1212` and MIT is approved. Public creation and push require final approval.
+The [public GitHub repository](https://github.com/ramyayr1212/cashback-detective) uses default branch `main` and the MIT license. The published scope is the committed application source, reviewed synthetic fixtures and text evidence reachable from the approved publication copy. Local environment files, original financial documents, screenshots and private Codex refs were excluded. The local repository uses the approved Git author name and GitHub noreply address.
 
 ### Publication identity correction
 
@@ -93,7 +93,18 @@ A disposable local clone started with no development environment file, competiti
 
 - The reachable-history scan found no configured-secret matches, recognized tokens, probable card numbers, unexpected financial file paths, private screenshots or user-specific home directory paths. Email-like content hits were synthetic addresses under `example.invalid`. Historical documentation includes generic Mac tool paths as environment evidence. Public startup instructions use checkout-relative commands.
 - Docker Scout 1.28.0 was available. Both local image scan attempts stopped at Docker account authentication before reporting findings. Image vulnerability scan results remain pending. Spring still lists the fixes for the three tracked 6.2.19 advisories in the enterprise-only 6.2.20 release. Keep the release local and synthetic while the image scan and hosted controls remain open. [XSLT advisory](https://spring.io/security/cve-2026-47884/) · [SSE advisory](https://spring.io/security/cve-2026-59313/) · [Escaped errors advisory](https://spring.io/security/cve-2026-59281/)
-- GitHub CLI was not installed on the verified PATH. For CLI publication, install it through an approved channel and run `gh auth login --hostname github.com --web`, then `gh auth status --hostname github.com`. Complete sign-in in GitHub. [GitHub CLI authentication](https://cli.github.com/manual/gh_auth_login)
-- The user approved MIT, recorded in [LICENSE](../LICENSE). Publication remains pending final approval. [GitHub licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)
+- The official, checksum-verified GitHub CLI 2.106.1 was installed in the ignored publication directory. The operator completed browser authentication, and `gh api user --jq .login` confirmed `ramyayr1212` before publication. [GitHub CLI authentication](https://cli.github.com/manual/gh_auth_login)
+- The user approved MIT, recorded in [LICENSE](../LICENSE). The publication authorization covered only the verified candidate branch. [GitHub licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)
 
-After authorized publication, verify the public URL and unauthenticated README and evidence access, the default branch, the remote commit ID and the absence of unexpected files. Publication and those checks are pending.
+### Verified publication
+
+GitHub reported the repository as public and MIT licensed, with `main` as its default branch. GitHub linked both author and committer on the published tip to the approved account. An unauthenticated clone contained 41 commits and 118 tracked files at `e06fa04e446e75482df5636d9abc6629df13579a`. All commit IDs and the tip tree matched the audited publication candidate. The only advertised branch or tag ref was `refs/heads/main`. The rendered README included the ₹1,768 example. Unauthenticated requests retrieved byte-identical copies of README, LICENSE, AGENTS.md, the architecture and deployment documents, and the evidence log. The final candidate scan found no configured-secret matches, private financial files, private screenshots or probable card numbers. The application remained on loopback.
+
+This post-publication receipt is stored in the original local repository. The public branch remains at the exact approved SHA.
+
+### Update the public branch safely
+
+1. Keep the original working repository without a GitHub remote. Work on a clean copy of the published branch in the ignored publication directory. Use the private old-to-new map to identify the last pair of equivalent commits and compare their tree IDs.
+2. Prepare the proposed release from that mapped boundary in the separate publication checkout. For a linear series, review and transfer only the new commits with `git format-patch` and `git am`. If there are merges or attribution exceptions, verify topology and use a reviewed mapping instead. Keep the old-to-new correspondence private.
+3. Compare the proposed publication tree with the intended local source tree. Audit the new commits, authors, file list, secrets and evidence. Check that the remote tip is an ancestor of the candidate tip. Obtain approval for the exact candidate SHA.
+4. From the candidate only, push an explicit branch refspec using `git push --no-follow-tags <approved-url> refs/heads/main:refs/heads/main`. Avoid force pushes. Verify the public tip and file list independently after pushing.

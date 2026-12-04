@@ -260,3 +260,12 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - Pushed only publication-copy `main` and the annotated tag in an atomic push. Checked the three release draft asset names and sizes, then published [v1.0.0](https://github.com/ramyayr1212/cashback-detective/releases/tag/v1.0.0).
 - Verified the public release, public README, tagged instructions and the peeled tag at `9adf812e1ee59c62d2a4a7778138461d9ba05f25`. Downloaded exactly three assets without authentication, checked all hashes independently and ran `shasum -a 256 -c SHA256SUMS` against the two downloaded packages. The [local deployment receipt](../docs/07-deployment.md#verified-github-release) records the exact sizes and hashes.
 - The original history and private evidence stayed local. No public application deployment was performed. The earlier Docker Scout authentication blocker and Spring advisory status remain unchanged.
+
+## Milestone 7.4 | Final release verification and Stage 7 closure | December 4, 2026
+
+- Prompt summary. Verify public deliverables without credentials, reuse unchanged asset integrity evidence, review the judge experience, and close Stage 7 without publishing any additional changes.
+- Model and reasoning effort. Exact model and effort were unavailable in the session metadata.
+- Verified unauthenticated public repository metadata, rendered README, 43-commit history, MIT, AGENTS.md, architecture, setup and walkthrough, traceability and public evidence. Confirmed annotated tag and `main` at `9adf812e1ee59c62d2a4a7778138461d9ba05f25`. GitHub asset sizes and digests matched the Milestone 7.3 independent downloads. Each asset returned HTTP 206 to an unauthenticated range request.
+- Verified the current loopback readiness probe, app and DB health, private database network, non-root and read-only runtime. Reused the unchanged application and package verification records. No full package downloads, backend runs or browser runs were repeated for closure.
+- Reviewed OpenAI Academy public materials. The December 3 bootcamp listing was available. The challenge rubric, official lifecycle definitions and submission requirements could not be independently verified.
+- Recorded scope and security limits, a five-minute walkthrough and a Stage 8 checklist in the [completion report](../docs/07-deployment-completion.md). The report and release receipt were synchronized locally to the separate publication copy, with no update to the public branch, tag or assets.

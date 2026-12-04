@@ -139,3 +139,14 @@ Baseline coverage stays at nine fully verified, five partial and two externally 
 | N05 | Partially implemented | Clean Docker build, executable JAR, versioned source archive and checksum verification prepared. Native platform coverage beyond Apple Silicon, hosted operations and CI remain open. |
 
 Baseline coverage remains nine fully verified, five partial and two externally blocked requirements. See [release verification](07-deployment.md#milestone-73--runnable-competition-release).
+
+## Stage 7.4 closure
+
+| Requirement | Status | Final release evidence |
+| --- | --- | --- |
+| F02, F05–F10, N06 | Fully verified in the local synthetic scope | Public v1.0.0 release and judge guide are accessible. Reviewed evidence ties the release to three independent browser workflows, including the ₹1,768 finding, reports, scheduling and workspace isolation. |
+| N01, N02 | Partially implemented | Reconfirmed loopback, private PostgreSQL networking, non-root and read-only runtime. Hosted safeguards and real-data privacy controls remain open. |
+| N05 | Partially implemented | Reconfirmed artifact access and integrity evidence. CI, hosted operations and additional platform validation remain open. |
+| F01, F03 | Externally blocked | Issuer-specific validation still requires verified statement formats and terms. The release uses fictional fixtures and rules. |
+
+Coverage remains nine fully verified, five partial and two externally blocked. See the [Stage 7 completion report](07-deployment-completion.md).

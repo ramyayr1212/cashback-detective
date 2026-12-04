@@ -160,6 +160,15 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Observed results** — Final suite record of 128 executions, zero failures and zero skips. The full packaged Firefox suite passed with the new wrapper. A separate focused browser and SQL check confirmed one synthetic February publication with 1,768.00 expected, 0.00 credited and 1,768.00 difference. The initial SQL proof harness used padded psql output and was corrected to return unaligned tuples. Verified no known disposable schemas, test credentials, quarantine originals or Firefox/WebKit test processes remained.
 - **Evidence and approval** — [Stage 5 closure and defect register](../docs/05-testing-completion.md) and [requirements matrix](../docs/04-traceability.md#stage-5-verification-update). Local synthetic scope only. Stage 6 approval is pending.
 
+## December 4, 2026 · Milestone 6.1 downloadable reconciliation reports
+
+- **Actual prompt excerpts** — “Complete Milestone 6.1 — Downloadable Reconciliation Reports only.” “Generate reports from actual persisted reconciliation results.” “Do not invent or imply verified Flipkart Axis Bank cashback terms.”
+- **Model and effort** — GPT-6 family identified in the session. Exact variant and reasoning effort unavailable. No model override selected.
+- **Decisions** — Added masked owner-scoped downloads from the current published cycle. Reused PDFBox and Commons CSV. Shared the same persisted projection between formats and excluded user-supplied free text and raw statement material.
+- **Tools and observed corrections** — Built and tested with Maven, PostgreSQL, Playwright and temporary macOS idle-sleep protection. Rendered the synthetic PDF with PDFBox and checked all pages. Reduced row spacing after observing one row on the initial final page. An overlapping clean npm installation interrupted an early Vite run. The final build and test runs executed sequentially.
+- **Final results** — Backend 72, packaged Chrome 18, Firefox 18, WebKit 18 and Vite Chrome 16 passed. Zero final failures or skips. Type checking, lint and production packaging passed. Browser export and PostgreSQL confirmed INR 1,768.00 expected, INR 0.00 credited and INR 1,768.00 potential discrepancy. Sample PDF and CSV and workflow screenshot are local Git-ignored synthetic evidence.
+- **Evidence and approval** — [Milestone 6.1 review](../docs/06-review.md) and [traceability update](../docs/04-traceability.md#milestone-61-verification-update). Approval for Milestone 6.2 is pending.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

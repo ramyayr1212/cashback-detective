@@ -66,3 +66,13 @@ The Stage 4 tables above are the historical Build record. This table supplies th
 | N06 | **Fully verified** | Fixtures, reconciliation, test accounts and demos were synthetic. The application uses deterministic calculations and no external AI integration. |
 
 The matrix records six fully verified, eight partially implemented and two blocked baseline requirements. No entire baseline requirement is absent. The explicitly unimplemented acceptance items are downloadable reports, monthly job and scheduling controls, dashboard status filtering, self-service account deletion and password changes, parser isolation and abuse controls, and GitHub Actions CI. Public demo restrictions and hosted data controls also await implementation or verification. The [Stage 6 backlog](05-testing-completion.md#stage-6-improvement-backlog) records their priorities.
+
+## Milestone 6.1 verification update
+
+| ID | Current status | New evidence |
+| --- | --- | --- |
+| F09 | **Fully verified for the supported local synthetic scope** | Downloadable PDF and CSV now complement the editable masked complaint draft. The packaged browser saved both, the API tests extracted the persisted figures and trace, and access checks rejected unauthenticated, cross-account and stale requests. [Report verification](06-review.md) |
+| N01 | **Partially implemented** | Report ownership, no-store, masking, private-input exclusion and formula-safe CSV are verified. Hosted and account-lifecycle controls remain open. |
+| N04 | **Partially implemented** | Keyboard report download and accessible feedback are verified in the browser. PDF/UA tagging and screen-reader testing remain open. |
+
+The latest baseline count is seven fully verified, seven partially implemented and two blocked by external issuer verification. The Stage 4 and Stage 5 records above preserve the status as of those stages.

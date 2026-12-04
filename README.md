@@ -8,12 +8,14 @@ Cashback Detective is a planned web application that checks imported credit card
 
 ## Project status
 
-The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is due January 2, 2027. Stage 1 is approved and committed. Stages 1–3 are approved. Milestones 4.1 and 4.2 cover the verified local environment and the Spring Boot import and ledger API. Milestone 4.3 adds synthetic cashback and refund reconciliation and complaint drafts. Milestone 4.5 packages the web workspace and API into a single executable JAR. Milestone 4.6 awaits approval.
+The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is due January 2, 2027. Stage 1 is approved and committed. Stages 1–3 are approved. Milestones 4.1 and 4.2 cover the verified local environment and the Spring Boot import and ledger API. Milestone 4.3 adds synthetic cashback and refund reconciliation and complaint drafts. Milestone 4.5 packages the web workspace and API into a single executable JAR. Milestone 4.6 verified the local synthetic workflow and packaged JAR. Stage 5 awaits approval.
 
 - [Stage 1 brief, Mac audit and recommended stack](docs/01-understand.md)
 - [Stage 2 roadmap and release plan](docs/02-plan.md)
 - [Stage 3 design and requirement traceability](docs/03-design.md)
-- [Milestone 4.1 environment setup and verification](docs/04-build.md)
+- [Stage 4 build and verification](docs/04-build.md)
+- [Stage 4 completion report](docs/04-completion.md)
+- [Stage 4 requirements traceability](docs/04-traceability.md)
 - [Project instructions](AGENTS.md)
 - [Codex usage log](evidence/codex-usage-log.md)
 - [Evidence entry template](docs/evidence/template.md)

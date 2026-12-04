@@ -108,6 +108,14 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Observed results** — Typecheck, lint and production build passed. The isolated axe test passed in 954 ms. Final packaged browser suite had 10 passes, 0 failures and 0 skips. Vite browser suite had 8 passes, and backend verification had 25 passes, with no failures or skips. Two JAR builds matched byte-for-byte. Authenticated PostgreSQL 17.12 query confirmed Flyway V1–V3 and a persisted synthetic INR 1,768.00 shortfall. The test server, schema and credentials were cleaned up.
 - **Evidence** — [Build and verification record](../docs/04-build.md#milestone-45--production-integration). Milestone 4.6 approval is pending.
 
+## December 4, 2026 · Milestone 4.6 final Build verification
+
+- **Actual prompt excerpts** — “Proceed to Milestone 4.6 — Final Build Verification and Stage 4 Closure.” “Use temporary caffeinate protection during long-running verification commands to prevent macOS idle sleep.” “Do not silently classify missing functionality as complete.”
+- **Model and effort** — GPT-6 family identified in the session. Exact model variant and reasoning effort unavailable. No override selected.
+- **Actions** — Reviewed requirements, API and implementation before running clean Maven production builds, frontend checks, isolated PostgreSQL verification and Playwright against both the JAR and Vite. Used bounded subprocesses under temporary idle-sleep protection. Added a validated milestone-specific screenshot prefix in the browser test so the current evidence preserves the earlier screenshots.
+- **Observed outcomes** — Typecheck, lint and build passed. Backend 25 passed, packaged browser 10 passed, Vite browser 8 passed. No failures, errors or skips. Two clean JARs matched byte-for-byte and matched Milestone 4.5. Authenticated SQL confirmed V1–V3 and a persisted INR 1,768.00 synthetic shortfall. No test timeout occurred in this milestone. The packaged smoke process, schema and credentials were cleaned up.
+- **Evidence and decisions** — Captured and reviewed the actual local desktop/mobile synthetic screenshots. Retained the executable JAR outside Git. Recorded the [completion report](../docs/04-completion.md) and [traceability matrix](../docs/04-traceability.md), with partial criteria called out. Stage 5 approval is pending.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

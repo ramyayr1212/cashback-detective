@@ -183,3 +183,9 @@ The packaged browser tests exercised uploads, review and confirmation, the synth
 The intermittent timeout at AxeBuilder frame evaluation coincided with macOS idle sleep at 13:54:10 IST and a wake at 14:04:11 IST, the same time the test failure was logged. The process check found no orphaned Playwright worker from that run. The existing scoped audit passed once before the resumed investigation and again in a fresh context under a temporary macOS `caffeinate -i` assertion. The isolated run had a 60-second external deadline and the subsequent full suite had a 90-second external deadline. Playwright's 45-second test timeout and every axe assertion were preserved. On macOS, `caffeinate -i npm test` can prevent idle sleep for the duration of a browser run.
 
 The packaged test instance was stopped, and its disposable schema and temporary credentials were removed. The existing PostgreSQL service remained healthy. The verified runtime is local loopback HTTP. Hosted HTTPS, release deployment, report downloads and scheduled reconciliation remain outside this integration. Issuer policies remain unverified.
+
+## Milestone 4.6 · Final Build verification
+
+The packaged application passed 25 backend tests, 8 Vite browser tests and 10 packaged browser tests. Type checking, linting and the frontend build passed. Two clean production builds produced an identical executable JAR. The packaged browser verified the synthetic workflow and PostgreSQL confirmed the persisted INR 1,768.00 potential shortfall. Desktop and mobile screenshots were captured through the packaged Spring Boot URL and remain Git-ignored.
+
+See the [Stage 4 completion report](04-completion.md) for commands, observed results, artifact checksum and evidence locations. The [requirements traceability matrix](04-traceability.md) distinguishes six verified requirements and ten partial requirements within the approved scope. Stage 5 approval is pending.

@@ -166,16 +166,19 @@ class LedgerIntegrationTest {
         mvc.perform(get("/api/v1/cards/{id}", card).session(alice.session())).andExpect(status().isNotFound());
     }
 
-    @Test
-    void ambiguousOverlapRequiresExplicitDistinctDecision() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void ambiguousOverlapRequiresExplicitDistinctDecision(boolean firstHasReference) throws Exception {
         String card = card(alice);
+        String withoutReference = "2026-11-09,,Synthetic Books,100.10,PURCHASE,";
         String first = upload(alice, card, "first.csv", "text/csv",
-                csv("2026-11-09,,Synthetic Books,100.10,PURCHASE,"), 202);
+                csv(firstHasReference ? StatementParserTest.ROW : withoutReference), 202);
         int firstRevision = await(alice, first, "PREVIEW").path("revision").intValue();
         mvc.perform(alice.mutation(post("/api/v1/statements/{id}/confirm", first))
                 .contentType("application/json").content(json.writeValueAsString(Map.of("revision", firstRevision))))
                 .andExpect(status().isOk());
-        String second = upload(alice, card, "second.csv", "text/csv", csv(StatementParserTest.ROW), 202);
+        String second = upload(alice, card, "second.csv", "text/csv",
+                csv(firstHasReference ? withoutReference : StatementParserTest.ROW), 202);
         int revision = await(alice, second, "PREVIEW").path("revision").intValue();
         mvc.perform(alice.mutation(post("/api/v1/statements/{id}/confirm", second))
                 .contentType("application/json").content(json.writeValueAsString(Map.of("revision", revision))))
@@ -188,6 +191,35 @@ class LedgerIntegrationTest {
                 .andExpect(status().isOk());
         mvc.perform(get("/api/v1/cards/{card}/transactions", card).session(alice.session()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2));
+    }
+
+    @Test
+    void referenceConflictRollsBackEarlierRowsInConfirmation() throws Exception {
+        String card = card(alice);
+        String first = upload(alice, card, "original.csv", "text/csv", csv(StatementParserTest.ROW), 202);
+        confirmDemo(alice, first, false);
+
+        String second = upload(alice, card, "rollback.csv", "text/csv",
+                csv("2026-11-09,,Synthetic new,25.00,PURCHASE,qa_new\n"
+                        + "2026-11-09,,Synthetic other,30.00,PURCHASE,qa_other"), 202);
+        int revision = await(alice, second, "PREVIEW").path("revision").intValue();
+        var rows = read(mvc.perform(get("/api/v1/statements/{id}/rows", second).session(alice.session()))
+                .andExpect(status().isOk()).andReturn()).path("items");
+        String firstNewId = rows.get(0).path("id").asText();
+        String secondNewId = rows.get(1).path("id").asText();
+        var edited = send(alice, patch("/api/v1/statements/{id}/rows/{row}", second, secondNewId),
+                Map.of("revision", revision, "entry", Map.of("postedOn", "2026-11-09",
+                        "description", "Synthetic conflicting reference", "signedAmount", "101.00",
+                        "kind", "PURCHASE", "issuerReference", "demo_1")), 200);
+        var failure = send(alice, post("/api/v1/statements/{id}/confirm", second),
+                Map.of("revision", edited.path("revision").intValue()), 409);
+        assertThat(failure.path("code").asText()).isEqualTo("REFERENCE_CONFLICT");
+        mvc.perform(get("/api/v1/cards/{card}/transactions", card).session(alice.session()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1));
+        var preview = await(alice, second, "PREVIEW");
+        assertThat(preview.path("revision").asInt()).isEqualTo(edited.path("revision").asInt());
+        assertThat(db.sql("select transaction_id is null from statement_row where id=:id")
+                .param("id", UUID.fromString(firstNewId)).query(Boolean.class).single()).isTrue();
     }
 
     private static final Path DEMO = Path.of("fixtures/synthetic/reconciliation");

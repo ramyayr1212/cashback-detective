@@ -137,14 +137,15 @@ class LedgerRepository {
     }
 
     boolean overlapCandidate(UUID card, Entry entry, UUID statement) {
+        String referencePredicate = entry.issuerReference() == null ? "" : " and issuer_reference is null";
         return db.sql("""
                 select exists(select 1 from statement_row where card_id=:card and statement_id<>:statement
                   and transaction_id is not null and posted_on=:posted and signed_amount=:amount
                   and description=:description and kind=:kind
-                  and (issuer_reference is null or cast(:reference as text) is null))
-                """).param("card", card).param("statement", statement).param("posted", entry.postedOn())
-                .param("amount", entry.signedAmount()).param("description", entry.description())
-                .param("kind", entry.kind().name()).param("reference", entry.issuerReference()).query(Boolean.class).single();
+                """ + referencePredicate + ")").param("card", card).param("statement", statement)
+                .param("posted", entry.postedOn()).param("amount", entry.signedAmount())
+                .param("description", entry.description()).param("kind", entry.kind().name())
+                .query(Boolean.class).single();
     }
 
     UUID addTransaction(UUID owner, UUID card, UUID source, Entry entry) {

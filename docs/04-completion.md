@@ -20,7 +20,7 @@ Verified on Apple Silicon macOS using Java 21.0.13.1, Maven 3.9.16, Node 26.13.1
 
 **Total test executions: 43 passed, 0 failed, 0 errors, 0 skipped.** This counts 25 backend cases and 18 browser executions across two modes. The eight shared browser cases ran in both modes.
 
-The [production JAR](../target/cashback-detective-0.1.0-SNAPSHOT.jar) has SHA-256 `a0ba5f05007e27acc39fd7e0882d95e93cc41e1afe4e930c96439c139dcb2607`. The checksum also matches the Milestone 4.5 package. The JAR inventory and ZIP integrity checks verified three Flyway migrations and only the HTML shell, hashed JavaScript and hashed CSS as public web resources. The artifact is ignored by Git and reproducible using the [startup guide](../README.md#build-and-start-the-packaged-application).
+The `target/cashback-detective-0.1.0-SNAPSHOT.jar` has SHA-256 `a0ba5f05007e27acc39fd7e0882d95e93cc41e1afe4e930c96439c139dcb2607`. The checksum also matches the Milestone 4.5 package. The JAR inventory and ZIP integrity checks verified three Flyway migrations and only the HTML shell, hashed JavaScript and hashed CSS as public web resources. The artifact is ignored by Git and reproducible using the [startup guide](../README.md#build-and-start-the-packaged-application).
 
 ## Workflow verified
 

@@ -4,7 +4,7 @@ Cashback Detective · Codex 1-Month Build Challenge
 
 Workshop December 3, 2026 · Submission January 2, 2027
 
-Stage 1 is approved and committed at `47e830d5a19894a1e0eeb8315c9b6c8cd0eba464`. This plan is pending approval. The dates below are planning targets. Stage 3, software installation and implementation require user approval. The remaining official lifecycle definitions are pending, so the milestones below are delivery milestones.
+Stage 1 is approved and recorded in the initial Stage 1 commit. See the [publication history note](07-deployment.md#publication-identity-correction) for commit correspondence. This plan is pending approval. The dates below are planning targets. Stage 3, software installation and implementation require user approval. The remaining official lifecycle definitions are pending, so the milestones below are delivery milestones.
 
 ## MVP and release boundaries
 

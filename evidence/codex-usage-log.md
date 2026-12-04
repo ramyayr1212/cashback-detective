@@ -178,6 +178,15 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Observed results** — Backend 79, packaged Chrome 19, Firefox 19, WebKit 19 and Vite Chrome 17 passed. Zero final suite failures or skips. The separate focused packaged check passed. Scheduled February publication was INR 1,768.00 expected, INR 0.00 credited and INR 1,768.00 potential difference. Observed catch-up on restart and recovery after a connection interruption without duplicate history.
 - **Evidence and approval** — [Milestone 6.2](../docs/06-review.md#milestone-62--automated-monthly-reconciliation) and [traceability](../docs/04-traceability.md#milestone-62-verification-update). Two local Git-ignored screenshots show the synthetic workflow. Approval for the next milestone is pending.
 
+## December 4, 2026 · Milestone 6.3 dashboard filters and usability
+
+- **Actual prompt excerpts** — “Proceed to Milestone 6.3 — Dashboard Filtering and Usability Improvements only.” “Ensure filtered totals are accurately labelled and do not misrepresent complete billing-cycle totals.” “Confirm that the synthetic ₹1,768 potential cashback discrepancy remains consistent across the dashboard, database, reports and scheduled reconciliation.”
+- **Model and effort** — GPT-6 family identified in the session. Exact variant and reasoning effort unavailable. No model override selected.
+- **Decisions** — Reused active-card selection, kept date filtering on whole cycles and used persisted reviewed merchant classifications. Merchant matching returns owner-scoped finding references. Amounts, chart and list share the same filtered set. The dashboard now shows recent automation attempts with earlier history in a disclosure.
+- **Tools and corrections** — Used bounded Maven, PostgreSQL and Playwright runs under temporary macOS idle-sleep protection. Corrected a test locator that matched the search landmark as well as the input and verified the independent status-filter semantics. Fixed a Firefox scratch cleanup recurrence by precreating its Documents folder.
+- **Observed results** — Backend 79, packaged Chrome 20, Firefox 20, WebKit 20 and Vite Chrome 18 passed. No final failures or skips. Production build, type checking and lint passed. The February ₹1,768.00 synthetic finding was consistent in the dashboard, export, PostgreSQL and the focused scheduled run. Captured desktop and mobile screenshots with filters applied.
+- **Evidence and approval** — [Milestone 6.3](../docs/06-review.md#milestone-63--dashboard-filtering-and-usability) and [traceability](../docs/04-traceability.md#milestone-63-verification-update). Approval for the next milestone is pending.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

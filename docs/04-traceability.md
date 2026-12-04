@@ -86,3 +86,14 @@ The latest baseline count is seven fully verified, seven partially implemented a
 | N05 | **Partially implemented** | The PostgreSQL-backed worker and V6 migration are verified locally. CI and hosted operational gates remain open. |
 
 The latest baseline count is eight fully verified, six partially implemented and two blocked by external issuer verification.
+
+## Milestone 6.3 verification update
+
+| ID | Current status | New evidence |
+| --- | --- | --- |
+| F08 | **Fully verified for the supported local INR scope** | Overview supports card, cycle, inclusive cycle-start range, subject status and scoped merchant filters. Browser tests verify whole-cycle amounts, status and empty states, reset, return from evidence and responsive controls. [Dashboard verification](06-review.md#milestone-63--dashboard-filtering-and-usability) |
+| F05, F09, F10 | **Fully verified within their supported scope** | The February synthetic amount is unchanged in the dashboard, persisted result, report export and scheduled workflow. |
+| N01 | **Partially implemented** | Merchant lookup is owner-scoped, read-only and returns finding references only. Hosted privacy and account lifecycle requirements remain open. |
+| N04 | **Partially implemented** | Keyboard controls, result announcements, scoped axe checks and responsive layouts verified. Native assistive-technology coverage and PDF tagging remain open. |
+
+The latest baseline count is nine fully verified, five partially implemented and two blocked by external issuer verification. Multi-currency dashboards remain outside the INR release.

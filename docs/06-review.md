@@ -81,3 +81,32 @@ Clean Java 21 production packaging, frontend type checking and lint passed. Veri
 The initial SQL proof ran after a later browser suite had reseeded and replaced the current demo publication. The successful focused proof ran before reseeding and checked the scheduled record while it was still published.
 
 Git-ignored browser evidence is in `evidence/screenshots/milestone-6.2-automation-history.png` and `evidence/screenshots/milestone-6.2-automation-mobile.png`. Milestone 6.3 approval is pending.
+
+## Milestone 6.3 · Dashboard filtering and usability
+
+The existing **Active card** selector remains the card filter. On **Overview**, filter published findings by billing cycle, inclusive cycle-start date range, cashback status, refund status, or reviewed merchant. Each status selector offers Matched, Pending, Potential discrepancy and Insufficient information. Status filters apply independently to their respective finding types. **Reset dashboard filters** clears these refinements and preserves the active card. The dashboard retains refinements when the user goes to an evidence page and returns. Changing the active card clears the cycle selection.
+
+The date filters include whole cycles whose start dates fall within the selected range. Merchant search is a case-insensitive literal substring of saved merchant classifications in persisted run snapshots. A cashback match includes its whole cycle finding. A refund match uses the associated purchase evidence. Neither filter derives individual merchant cashback from aggregate credits. The authenticated search endpoint returns finding IDs within the owner's published results, optionally scoped to the selected card. It does not return the raw merchant evidence or change reconciliation data.
+
+Totals, the monthly chart and the findings panel use the same filtered set. The dashboard labels the subset and INR currency, excludes unknown expectations from known totals, and uses a dash for an absent subject. Discrepancies remain reviewable findings. An empty filter result suggests widening or resetting the filters. A workspace without published data explains how to confirm a statement and reconcile a cycle. The automation panel shows its three most recent attempts, with earlier entries available in a disclosure. Reports, downloads and manual and scheduled reconciliation retain their existing workflow.
+
+Merchant search only covers reviewed classifications. Some statements have no such evidence. The dashboard shows up to 25 matching findings and prompts the user to narrow larger sets. The monthly chart shows at most six included months. Currency scope remains INR. Full assistive-technology conformance and real issuer compatibility remain unverified.
+
+### Verification
+
+| Final suite | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Complete backend with PostgreSQL | 79 | 0 | 0 |
+| Packaged Chrome | 20 | 0 | 0 |
+| Packaged Firefox | 20 | 0 | 0 |
+| Packaged WebKit | 20 | 0 | 0 |
+| Vite Chrome | 18 | 0 | 0 |
+| **Total suite executions** | **157** | **0** | **0** |
+
+The clean production build, TypeScript checking and lint passed. Long-running verification used temporary macOS idle-sleep protection with bounded subprocesses. Initial browser attempts exposed an ambiguous search selector, and an expectation that assumed a cashback filter also hid refunds. The regression now verifies independent filtering and checks the combined empty state. An earlier Firefox suite passed its assertions but hit a protected scratch `Documents` directory at cleanup. The wrapper now creates that directory ahead of launch inside its private scratch home.
+
+Packaged tests exercised login, statement upload and review, reconciliation, report downloads, and automation. Filter tests exercised keyboard search and reset, status combinations, inclusive dates, empty search, result totals, and restoration after viewing evidence. Scoped axe checks passed. The filter controls fit 320, 390, 768, 1024 and 1440 CSS-pixel viewports in all three packaged engines. No actual screen reader or native Safari was used.
+
+PostgreSQL integration tests verified cross-account rejection, literal search and unchanged published findings after filtering. The scheduled February run, dashboard and report checks agreed on INR 1,768.00 expected, INR 0.00 credited and INR 1,768.00 potential shortfall. A separate packaged scheduled test confirmed that the same figures were published by the running scheduler in its disposable database.
+
+Local Git-ignored screenshots show the applied February filters and amount at `evidence/screenshots/milestone-6.3-dashboard-1440.png` and `evidence/screenshots/milestone-6.3-dashboard-390.png`. Milestone 6.4 approval is pending.

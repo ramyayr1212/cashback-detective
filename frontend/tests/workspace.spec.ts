@@ -128,6 +128,51 @@ test('network and server errors show actionable messages and recover', async ({ 
 test.describe('published synthetic data', () => {
   test.beforeAll(async ({ browser }) => { await prepareDemo(browser); });
 
+  test('selected cycle downloads masked PDF and CSV reports and handles stale results', async ({ page, browserName }) => {
+    await login(page, '/cashback');
+    await demoCard(page);
+    const report = page.getByRole('region', { name: 'Reconciliation report' });
+    const select = page.getByLabel('Billing cycle');
+    await select.selectOption({ label: 'Feb 2026' });
+    const csvButton = report.getByRole('button', { name: 'Download CSV report' });
+    const pdfButton = report.getByRole('button', { name: 'Download PDF report' });
+    await csvButton.focus();
+    const csvEvent = page.waitForEvent('download');
+    await page.keyboard.press('Enter');
+    const csv = await csvEvent;
+    expect(csv.suggestedFilename()).toBe('cashback-detective-reconciliation.csv');
+    const text = await readFile(await csv.path(), 'utf8');
+    expect(text).toContain('Expected cashback,"INR 1,768.00"');
+    expect(text).toContain('Actual credited cashback,INR 0.00');
+    expect(text).toContain('Potential cashback discrepancy,"INR 1,768.00"');
+    expect(text).toContain('Approved synthetic rule - fictional');
+    expect(text).not.toContain('DEMO_FEB_SHORT');
+    await expect(report.getByRole('status')).toContainText('CSV report download started');
+
+    const pdfEvent = page.waitForEvent('download');
+    await pdfButton.click();
+    const pdf = await pdfEvent;
+    expect(pdf.suggestedFilename()).toBe('cashback-detective-reconciliation.pdf');
+    expect((await readFile(await pdf.path())).subarray(0, 5).toString('ascii')).toBe('%PDF-');
+    await expect(report.getByRole('status')).toContainText('PDF report download started');
+    if (process.env.CASHBACK_REPORT_EVIDENCE === '1' && browserName === 'chromium') {
+      const exports = resolve('../evidence/exports');
+      await mkdir(exports, { recursive: true });
+      await mkdir(evidence, { recursive: true });
+      await pdf.saveAs(resolve(exports, 'milestone-6.1-february.pdf'));
+      await csv.saveAs(resolve(exports, 'milestone-6.1-february.csv'));
+      await report.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: resolve(evidence, 'milestone-6.1-report-download.png') });
+    }
+
+    await page.route('**/api/v1/reports/reconciliation?*', route =>
+      route.fulfill({ status: 409, json: { code: 'RECONCILIATION_STALE' } }));
+    await csvButton.click();
+    await expect(report.getByRole('alert')).toContainText('Run the cycle again');
+    await select.selectOption({ label: 'Apr 2026' });
+    await expect(report.getByRole('alert')).toHaveCount(0);
+  });
+
   test('dashboard shows actual totals, a chart and February shortfall', async ({ page }) => {
     await login(page);
     await demoCard(page);

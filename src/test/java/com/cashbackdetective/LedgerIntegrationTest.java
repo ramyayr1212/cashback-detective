@@ -222,11 +222,60 @@ class LedgerIntegrationTest {
                 .param("id", UUID.fromString(firstNewId)).query(Boolean.class).single()).isTrue();
     }
 
+    @Test
+    void reportPreservesUnknownsAndRejectsEmptyRuns() throws Exception {
+        String card = send(alice, post("/api/v1/cards"),
+                Map.of("productKey","FLIPKART_AXIS","nickname","Synthetic unverified"),201).path("id").asText();
+        String run = run(alice,card,"2026-02-01","2026-03-01","2026-03-06","empty-report",202);
+        var request = get("/api/v1/reports/reconciliation").param("runId",run).session(alice.session());
+        var response = mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(response.getContentAsString(StandardCharsets.UTF_8)).contains(
+                "Expected cashback,Unknown", "Potential cashback discrepancy,None established",
+                "insufficient information", "Issuer terms unverified");
+        db.sql("delete from reconciliation_result where run_id=:run")
+                .param("run",UUID.fromString(run)).update();
+        mvc.perform(request).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("REPORT_EMPTY"));
+    }
+
+    private void assertReconciliationReports(String february, String april) throws Exception {
+        String path = "/api/v1/reports/reconciliation";
+        mvc.perform(get(path).param("runId",february).param("format","PDF")).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).param("runId",february).param("format","PDF").session(bob.session()))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(path).param("runId",february).param("format","CSV").session(bob.session()))
+                .andExpect(status().isNotFound());
+        var csv = mvc.perform(get(path).param("runId",february).session(alice.session()))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
+                .andExpect(header().string("Content-Disposition","attachment; filename=\"cashback-detective-reconciliation.csv\""))
+                .andExpect(content().contentTypeCompatibleWith("text/csv")).andReturn().getResponse();
+        assertThat(csv.getContentAsString(StandardCharsets.UTF_8)).contains(
+                "Ending 4321", "Billing cycle start,2026-02-01", "Actual credited cashback,INR 0.00",
+                "Potential cashback discrepancy,\"INR 1,768.00\"", "Expected cashback,\"INR 1,768.00\"",
+                "Refund finding", "Expected refunds,INR 850.00", "Actual credited refunds,INR 200.00",
+                "Approved synthetic rule - fictional", "Cashback calculation breakdown", "Coverage reference")
+                .doesNotContain("DEMO_FEB_SHORT","Fixture nickname",alice.password());
+        var pdf = mvc.perform(get(path).param("runId",february).param("format","PDF").session(alice.session()))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
+                .andExpect(header().string("Content-Disposition","attachment; filename=\"cashback-detective-reconciliation.pdf\""))
+                .andExpect(content().contentTypeCompatibleWith("application/pdf")).andReturn().getResponse();
+        try (var document = org.apache.pdfbox.Loader.loadPDF(pdf.getContentAsByteArray())) {
+            assertThat(document.getNumberOfPages()).isEqualTo(3);
+            String text = new org.apache.pdfbox.text.PDFTextStripper().getText(document);
+            assertThat(text).contains("Ending 4321","INR 1,768.00","Actual credited cashback","INR 0.00",
+                    "Refund finding","Cashback calculation breakdown","Approved synthetic rule - fictional")
+                    .doesNotContain("DEMO_FEB_SHORT","Fixture nickname",alice.password());
+        }
+        var pending = mvc.perform(get(path).param("runId",april).session(alice.session()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(pending).contains("Status,pending", "Potential cashback discrepancy,None established");
+    }
+
     private static final Path DEMO = Path.of("fixtures/synthetic/reconciliation");
 
     @Test
     void syntheticDatasetExercisesCreditAndRefundOutcomesAndComplaint() throws Exception {
-        String card = card(alice);
+        String card = send(alice, post("/api/v1/cards"),
+                Map.of("productKey", "SYNTHETIC", "nickname", "=Fixture nickname","lastFour","4321"), 201).path("id").asText();
         configureRule(alice, "SYNTHETIC");
         byte[] statement = Files.readAllBytes(DEMO.resolve("statement.csv"));
         String imported = demoUpload(alice, card, statement, "statement.csv", 202);
@@ -283,6 +332,10 @@ class LedgerIntegrationTest {
         assertFinding(finding(alice,april,"2026-04-01"),"PENDING","300.00","0.00","300.00");
         String may = run(alice,card,"2026-05-01","2026-06-01","2026-06-06","may",202);
         assertFinding(finding(alice,may,"2026-05-01"),"MATCHED","2000.00","2000.00","0.00");
+
+        assertReconciliationReports(february, april);
+        mvc.perform(get("/api/v1/reports/reconciliation").session(alice.session()).param("runId",beforeReview))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RECONCILIATION_STALE"));
 
         var draft = send(alice,post("/api/v1/complaint-drafts"),
                 Map.of("resultIds",java.util.List.of(missing.path("id").asText(),lateRefund.path("id").asText())),200);

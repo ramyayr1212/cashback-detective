@@ -36,7 +36,9 @@ const messages: Record<string, string> = {
   OVERLAPPING_RULE_PERIOD: 'An approved rule already covers part of this period.',
   RULE_ALREADY_EXISTS: 'This product already has a rule set. Open it to add a version.',
   ISSUER_TERMS_NOT_VERIFIED: 'Issuer approval is unavailable until the source terms are verified.',
-  RECONCILIATION_STALE: 'The source data changed. Run the cycle again before preparing a draft.',
+  RECONCILIATION_STALE: 'The source data changed. Run the cycle again before preparing a draft or report.',
+  REPORT_EMPTY: 'This cycle has no findings to export.',
+  REPORT_LIMIT: 'This cycle contains too many findings to export. The findings remain available for review.',
   OVERDUE_SHORTFALL_REQUIRED: 'Select a current overdue shortfall with enough supporting evidence.',
   DATA_UNAVAILABLE: 'The backend is temporarily unavailable. Try again shortly.',
 };
@@ -102,19 +104,41 @@ class Client {
     }
   }
 
+  async downloadReport(run: string, format: 'PDF' | 'CSV') {
+    const query = new URLSearchParams({ runId: run, format });
+    const response = await this.fetchResponse('/reports/reconciliation?' + query, {});
+    if (!response.ok) {
+      if (response.status === 401) this.expire();
+      throw problem(response.status, await response.json().catch(() => null));
+    }
+    const expected = format === 'PDF' ? 'application/pdf' : 'text/csv';
+    if (response.headers.get('content-type')?.split(';')[0] !== expected) throw new ApiError(502, 'HTTP_ERROR');
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'cashback-detective-reconciliation.' + format.toLowerCase();
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   private expire() {
     this.token = null;
     this.onExpired();
   }
 
-  private async request<T>(path: string, init: RequestInit, login = false): Promise<T> {
-    let response: Response;
+  private async fetchResponse(path: string, init: RequestInit): Promise<Response> {
     try {
-      response = await fetch(ROOT + path, { ...init, credentials: 'same-origin', cache: 'no-store' });
+      return await fetch(ROOT + path, { ...init, credentials: 'same-origin', cache: 'no-store' });
     } catch (error) {
       if (init.signal?.aborted) throw error;
       throw new ApiError(0, 'NETWORK');
     }
+  }
+
+  private async request<T>(path: string, init: RequestInit, login = false): Promise<T> {
+    const response = await this.fetchResponse(path, init);
     if (response.status === 204) return undefined as T;
     const value: unknown = await response.json().catch(() => null);
     if (!response.ok) {

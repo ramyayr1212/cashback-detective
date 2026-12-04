@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, CalendarDays, Check, Clipboard, FileText, Play, ShieldCheck } from 'lucide-react';
-import { api } from './api';
+import { api, client } from './api';
 import { CardRequired, published, ResultTable } from './dashboard';
 import { isDemo } from './demo';
 import {
@@ -44,10 +44,31 @@ export function Analysis({ card }: { card?: Card }) {
       action={available.length ? <label className="inline-field">Billing cycle<select value={chosen?.cycle.start ?? ''} onChange={event => setCycle(event.target.value)}>
         {available.map(item => <option key={item.id} value={item.cycle.start}>{readableDate(item.cycle.start, true)}</option>)}
       </select></label> : undefined}>
-      {chosen ? <ResultTable results={[chosen]} cards={[card]} /> :
+      {chosen ? <>
+        <ResultTable results={[chosen]} cards={[card]} />
+        <ReportDownloads key={chosen.runId} run={chosen.runId} />
+      </> :
         <Empty title="No published cashback results">Import and confirm statements, then reconcile a cycle.</Empty>}
     </Panel>}
   </>;
+}
+
+function ReportDownloads({ run }: { run: string }) {
+  const action = useAction();
+  return <section className="form-stack" aria-label="Reconciliation report">
+    <p>Download masked evidence for the selected cycle, including cashback and refunds.</p>
+    <div className="button-row">
+      {(['PDF', 'CSV'] as const).map(format =>
+        <button type="button" key={format} className="button secondary" disabled={action.busy}
+          onClick={() => void action.run(async () => {
+            await client.downloadReport(run, format);
+            action.setNotice(format + ' report download started.');
+          })}><FileText size={16} aria-hidden />Download {format} report</button>)}
+    </div>
+    {action.busy && <Loading>Preparing report…</Loading>}
+    <ErrorNotice error={action.error} />
+    <Notice>{action.notice}</Notice>
+  </section>;
 }
 
 export function Discrepancies({ card, cards }: { card?: Card; cards: Card[] }) {

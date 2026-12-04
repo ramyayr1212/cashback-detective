@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.competition.example
 .envrc
 secrets/
 credentials/
@@ -60,3 +61,5 @@ __pycache__/
 .venv/
 
 !**/src/main/resources/db/migration/*.sql
+
+/.demo-secrets/

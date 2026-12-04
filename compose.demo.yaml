@@ -1,0 +1,86 @@
+name: cashback-detective-competition-local
+
+services:
+  app:
+    image: cashback-detective:synthetic-local
+    build:
+      context: .
+      args:
+        SOURCE_DATE_EPOCH: "1796342400"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:size=32m,mode=1777,nosuid,nodev
+    cpus: 1.0
+    mem_limit: 640m
+    pids_limit: 128
+    stop_grace_period: 30s
+    environment:
+      SPRING_PROFILES_ACTIVE: synthetic-demo
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_SHUTDOWN: graceful
+      SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 20s
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/cashback_demo?currentSchema=demo_competition
+      SPRING_DATASOURCE_USERNAME: cashback_demo_app
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 8
+      SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT: 3000
+      SPRING_FLYWAY_DEFAULT_SCHEMA: demo_competition
+      SPRING_FLYWAY_SCHEMAS: demo_competition
+      SPRING_FLYWAY_CREATE_SCHEMAS: "false"
+      SPRING_FLYWAY_CLEAN_DISABLED: "true"
+      CASHBACK_DEMO_DATA_DIR: /tmp/cashback-demo
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx320m -XX:+ExitOnOutOfMemoryError
+    secrets:
+      - source: demo_app_password
+        target: spring.datasource.password
+    ports:
+      - "127.0.0.1:${DEMO_HTTP_PORT:-8088}:8080"
+    networks: [edge, database]
+    depends_on:
+      db:
+        condition: service_healthy
+    logging:
+      options: {max-size: "5m", max-file: "3"}
+
+  db:
+    image: cashback-detective-db:synthetic-local
+    build:
+      context: .
+      dockerfile: Dockerfile.demo-db
+      args:
+        SOURCE_DATE_EPOCH: "1796342400"
+    environment:
+      POSTGRES_DB: cashback_demo
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/demo_admin_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [demo_admin_password, demo_app_password]
+    volumes:
+      - demo_database:/var/lib/postgresql/data
+    networks: [database]
+    cpus: 1.0
+    mem_limit: 384m
+    pids_limit: 128
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=\"$$(cat /run/secrets/demo_app_password)\" psql -h 127.0.0.1 -U cashback_demo_app -d cashback_demo -Atqc \"select has_schema_privilege(current_user, 'demo_competition', 'USAGE')\" | grep -qx t"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    logging:
+      options: {max-size: "5m", max-file: "3"}
+
+networks:
+  edge:
+  database:
+    internal: true
+volumes:
+  demo_database:
+secrets:
+  demo_admin_password:
+    file: ${DEMO_DB_ADMIN_SECRET_FILE:-.demo-secrets/db-admin}
+  demo_app_password:
+    file: ${DEMO_DB_APP_SECRET_FILE:-.demo-secrets/db-app}

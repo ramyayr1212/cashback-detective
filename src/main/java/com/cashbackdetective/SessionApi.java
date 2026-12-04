@@ -79,7 +79,7 @@ class SessionSecurity {
                             }
                         }))
                 .authorizeHttpRequests(auth -> {
-                    auth.requestMatchers(HttpMethod.GET, "/api/v1/session", "/", "/assets/**").permitAll()
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/session", "/healthz", "/", "/assets/**").permitAll()
                             .requestMatchers(HttpMethod.HEAD, "/", "/assets/**").permitAll()
                             .requestMatchers("/error").permitAll();
                     if (accounts.syntheticDemo()) {

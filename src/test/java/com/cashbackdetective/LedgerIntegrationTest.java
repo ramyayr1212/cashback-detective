@@ -6,6 +6,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
+import java.net.CookieManager;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -20,6 +25,13 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.web.servlet.ServletListenerRegistrationBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import jakarta.servlet.http.HttpSessionEvent;
+import jakarta.servlet.http.HttpSessionListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
@@ -30,12 +42,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@SpringBootTest(properties = "cashback.import-delay-ms=50")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "cashback.import-delay-ms=50")
+@Import(LedgerIntegrationTest.ShortSessions.class)
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "CASHBACK_RUN_DB_TESTS", matches = "1")
 class LedgerIntegrationTest {
     private static final String SCHEMA = "test_" + UUID.randomUUID().toString().replace("-", "");
     @TempDir static Path files;
+    @LocalServerPort int port;
     @Autowired MockMvc mvc;
     @Autowired JdbcClient db;
     @Autowired ObjectMapper json;
@@ -51,7 +65,12 @@ class LedgerIntegrationTest {
     }
 
     @AfterAll
-    static void cleanup(@Autowired JdbcClient db) {
+    static void cleanup(@Autowired JdbcClient db,
+                        @Autowired org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler scheduler)
+            throws InterruptedException {
+        var worker = scheduler.getScheduledThreadPoolExecutor();
+        worker.shutdown();
+        assertThat(worker.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
         db.sql("drop schema if exists " + SCHEMA + " cascade").update();
     }
 
@@ -398,6 +417,158 @@ class LedgerIntegrationTest {
                 "evidence","Synthetic confirmed deadline"),200);
         String reviewed = run(alice,card,"2026-03-01","2026-04-01","2026-03-20","qa-updated-deadline",202);
         assertFinding(finding(alice,reviewed,expectation),"PENDING","80.00","0.00","80.00");
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class ShortSessions {
+        @Bean
+        ServletListenerRegistrationBean<HttpSessionListener> shortSessionTimeout() {
+            return new ServletListenerRegistrationBean<>(new HttpSessionListener() {
+                @Override public void sessionCreated(HttpSessionEvent event) {
+                    event.getSession().setMaxInactiveInterval(2);
+                }
+            });
+        }
+    }
+
+    @Test
+    void embeddedServerRotatesSessionsAndRejectsLoggedOutAndExpiredCookies() throws Exception {
+        // A quote is literal account data, not part of the SQL query.
+        String login = "qa'review-" + UUID.randomUUID();
+        String password = UUID.randomUUID().toString();
+        String hash = passwords.encode(password);
+        assertThat(hash).startsWith("$2a$10$").hasSize(60).isNotEqualTo(password);
+        db.sql("insert into account(id,login,password_hash) values (:id,:login,:hash)")
+                .param("id",UUID.randomUUID()).param("login",login).param("hash",hash).update();
+        String body = json.writeValueAsString(Map.of("login", login, "password", password));
+        try (var anonymous = HttpClient.newHttpClient()) {
+            var cookies = new CookieManager();
+            try (var browser = HttpClient.newBuilder().cookieHandler(cookies).build()) {
+                JsonNode token = httpSession(browser);
+                String old = sessionCookie(cookies);
+                var response = httpAuth(browser, token, body);
+                assertThat(response.statusCode()).isEqualTo(200);
+                assertThat(response.body()).doesNotContain(password, hash);
+                String signedIn = sessionCookie(cookies);
+                assertThat(signedIn).isNotEqualTo(old);
+                assertThat(cardWithCookie(anonymous, old)).isEqualTo(401);
+                assertThat(cardWithCookie(anonymous, signedIn)).isEqualTo(200);
+
+                var fresh = httpSession(browser);
+                var logout = httpRequest("/api/v1/session").DELETE()
+                        .header(fresh.path("csrfHeader").asText(),fresh.path("csrfToken").asText()).build();
+                assertThat(browser.send(logout,HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(204);
+                assertThat(cardWithCookie(anonymous, signedIn)).isEqualTo(401);
+            }
+
+            var expiringCookies = new CookieManager();
+            try (var browser = HttpClient.newBuilder().cookieHandler(expiringCookies).build()) {
+                assertThat(httpAuth(browser, httpSession(browser), body).statusCode()).isEqualTo(200);
+                String expiring = sessionCookie(expiringCookies);
+                assertThat(cardWithCookie(anonymous, expiring)).isEqualTo(200);
+                Thread.sleep(2300);
+                assertThat(cardWithCookie(anonymous, expiring)).isEqualTo(401);
+            }
+        }
+    }
+
+    @Test
+    void malformedFormatsAreRejectedAndOriginalsRemoved() throws Exception {
+        String card = card(alice);
+        mvc.perform(alice.mutation(multipart("/api/v1/cards/{id}/statements",card)
+                        .file(new MockMultipartFile("file","oversized.csv","text/csv",new byte[10_000_001]))))
+                .andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("UPLOAD_LIMIT"));
+        var specimens = java.util.List.of(
+                new MockMultipartFile("file", "fictional.pdf", "application/pdf", "%PDF-1.6\nSynthetic incomplete document".getBytes(StandardCharsets.UTF_8)),
+                new MockMultipartFile("file", "fictional.xlsx",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", new byte[]{80,75,3,4,0}),
+                new MockMultipartFile("file", "fictional.csv", "text/csv", "not,a,supported,header".getBytes(StandardCharsets.UTF_8)));
+        for (var file : specimens) {
+            var queued = read(mvc.perform(alice.mutation(multipart("/api/v1/cards/{id}/statements",card).file(file)))
+                    .andExpect(status().isAccepted()).andReturn());
+            String id = queued.path("id").asText();
+            var failed = await(alice,id,"FAILED");
+            assertThat(failed.path("warning").asText()).isEqualTo("INVALID_OR_UNSUPPORTED_STATEMENT");
+            assertThat(failed.path("rowCount").asInt()).isZero();
+            // Cleanup is an after-commit action, so wait briefly for the generated original only.
+            Path original = files.resolve("quarantine").resolve(id+".upload");
+            var until = Instant.now().plus(Duration.ofSeconds(2));
+            while (Files.exists(original) && Instant.now().isBefore(until)) {
+                Thread.sleep(20);
+            }
+            assertThat(original).doesNotExist();
+            mvc.perform(get("/api/v1/statements/{id}",id).session(bob.session())).andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
+    void maskedLedgerAndDraftExcludeRawPrivateFieldsAndOtherAccounts() throws Exception {
+        String card = send(alice,post("/api/v1/cards"),Map.of("productKey","SYNTHETIC","nickname","Fictional mask check",
+                "lastFour","4321"),201).path("id").asText();
+        String rule = configureRule(alice,"SYNTHETIC");
+        mvc.perform(get("/api/v1/rules/{id}/versions",rule).session(bob.session())).andExpect(status().isNotFound());
+        String raw = "0000\t1111\u00a02222\u20113333";
+        String contact = "privacy-probe@example.invalid";
+        String imported = demoUpload(alice,card,csv("2026-03-05,,Synthetic " + raw + " " + contact +
+                ",1000.00,PURCHASE,QA_PRIVACY"),"privacy-fixture.csv",202);
+        int revision = await(alice,imported,"PREVIEW").path("revision").asInt();
+        var rows = read(mvc.perform(get("/api/v1/statements/{id}/rows",imported).session(alice.session()))
+                .andExpect(status().isOk()).andReturn()).path("items");
+        assertThat(rows.get(0).path("entry").path("description").asText()).isEqualTo("Synthetic [masked] [masked]");
+        mvc.perform(get("/api/v1/statements/{id}/rows",imported).session(bob.session())).andExpect(status().isNotFound());
+        send(alice,post("/api/v1/statements/{id}/confirm",imported),Map.of("revision",revision,"coverageComplete",true),200);
+        var ledger = read(mvc.perform(get("/api/v1/cards/{id}/transactions",card).session(alice.session()))
+                .andExpect(status().isOk()).andReturn()).path("items").get(0);
+        assertThat(ledger.path("entry").path("description").asText()).isEqualTo("Synthetic [masked] [masked]");
+        send(alice,put("/api/v1/cards/{card}/transactions/{id}/classification",card,ledger.path("id").asText()),
+                Map.of("ledgerRevision",1,"merchant","harbor","category","retail","evidence","Fictional policy evidence"),200);
+        String reconciliation = run(alice,card,"2026-03-01","2026-04-01","2026-04-06","privacy-fixture",202);
+        var finding = finding(alice,reconciliation,"2026-03-01");
+        var draft = send(alice,post("/api/v1/complaint-drafts"),Map.of("resultIds",java.util.List.of(finding.path("id").asText())),200);
+        assertThat(draft.path("body").asText()).contains("•••• 4321","INR 100.00");
+        assertThat(draft.toString()).doesNotContain(contact,"0000 1111","2222\u20113333","QA_PRIVACY");
+        send(bob,post("/api/v1/complaint-drafts"),Map.of("resultIds",java.util.List.of(finding.path("id").asText())),404);
+        send(bob,delete("/api/v1/cards/{id}",card),Map.of("password",bob.password()),404);
+        send(alice,delete("/api/v1/cards/{id}",card),Map.of("password","invalid-fictional-password"),403);
+        send(alice,delete("/api/v1/cards/{id}",card),Map.of("password",alice.password()),204);
+        mvc.perform(get("/api/v1/runs/{id}",reconciliation).session(alice.session())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void errorResponsesDoNotEchoSensitiveInputOrDiagnostics() throws Exception {
+        String marker = "FICTIONAL-PRIVATE-INPUT";
+        var response = mvc.perform(alice.mutation(post("/api/v1/cards")).contentType("application/json")
+                        .content("{\"productKey\":\"SYNTHETIC\",\"nickname\":\"" + marker))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"))
+                .andExpect(jsonPath("$.requestId").isString()).andReturn();
+        assertThat(response.getResponse().getContentAsString()).doesNotContain(marker,"stackTrace","JsonParseException");
+    }
+
+    private JsonNode httpSession(HttpClient browser) throws Exception {
+        var response = browser.send(httpRequest("/api/v1/session").GET().build(),HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(200);
+        return json.readTree(response.body());
+    }
+
+    private HttpResponse<String> httpAuth(HttpClient browser, JsonNode token, String body) throws Exception {
+        var login = httpRequest("/api/v1/session").header("Content-Type","application/json")
+                .header(token.path("csrfHeader").asText(),token.path("csrfToken").asText())
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+        return browser.send(login,HttpResponse.BodyHandlers.ofString());
+    }
+
+    private int cardWithCookie(HttpClient client, String cookie) throws Exception {
+        return client.send(httpRequest("/api/v1/cards").header("Cookie","JSESSIONID="+cookie).GET().build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+
+    private HttpRequest.Builder httpRequest(String path) {
+        return HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).timeout(Duration.ofSeconds(4));
+    }
+
+    private static String sessionCookie(CookieManager cookies) {
+        return cookies.getCookieStore().getCookies().stream().filter(cookie -> cookie.getName().equals("JSESSIONID"))
+                .findFirst().orElseThrow().getValue();
     }
 
     private String configureRule(Login login, String product) throws Exception {

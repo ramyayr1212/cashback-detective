@@ -91,11 +91,12 @@ test('statement upload validates inputs, reviews an unresolved row and detects a
   await expect(page.getByRole('button', { name: 'Confirm import' })).toBeDisabled();
   await page.getByRole('button', { name: 'Review row' }).click();
   await page.getByLabel('Posted date').fill('2026-11-10');
-  await page.getByLabel('Description').fill('Synthetic Studio');
+  await page.getByLabel('Description').fill('<mark>Synthetic Studio</mark>');
   await page.getByLabel('Signed amount (INR)').fill('100.12');
   await page.getByLabel('Issuer reference').fill('DEMO_FIX');
   await page.getByRole('button', { name: 'Save correction' }).click();
-  await expect(page.getByText('Synthetic Studio')).toBeVisible();
+  await expect(page.getByText('<mark>Synthetic Studio</mark>', { exact: true })).toBeVisible();
+  await expect(page.locator('mark')).toHaveCount(0);
   await page.getByRole('button', { name: 'Confirm import' }).click();
   await expect(page.getByText('Import confirmed.', { exact: false })).toBeVisible();
   await open(page, '/statements');

@@ -13,6 +13,9 @@ test('packaged shell serves hashed assets and reloads protected hash routes on t
   const shell = await request.get('/');
   expect(shell.status()).toBe(200);
   expect(shell.headers()['cache-control']).toContain('no-cache');
+  expect(shell.headers()['x-frame-options']).toBe('DENY');
+  expect(shell.headers()['x-content-type-options']).toBe('nosniff');
+  expect(shell.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
   expect(shell.headers()['content-security-policy']).toContain("script-src 'self'");
   expect(shell.headers()['content-security-policy']).toContain("connect-src 'self'");
   expect(shell.headers()['content-security-policy']).not.toContain("'unsafe-inline'");

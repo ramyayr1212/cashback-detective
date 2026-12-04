@@ -23,8 +23,9 @@ import org.springframework.stereotype.Component;
 @Component
 class StatementParser {
     private static final List<String> HEADER = List.of("posted_on", "purchase_on", "description", "amount", "kind", "reference");
-    private static final Pattern SENSITIVE = Pattern.compile("(?<![0-9])(?:[0-9][ -]?){12,}[0-9](?![0-9])|[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}");
+    private static final Pattern SENSITIVE = Pattern.compile("(?<![0-9])(?:[0-9][\\p{Zs}\\p{Pd}\\p{Cf}]*+){12,}[0-9](?![0-9])|[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}");
     private static final Pattern MONEY = Pattern.compile("-?(?:0|[1-9][0-9]{0,16})(?:\\.[0-9]{1,2})?");
+    private static final int MAX_RAW_DESCRIPTION = 1000;
     private final int limit;
 
     StatementParser(@Value("${cashback.max-import-rows}") int limit) {
@@ -200,6 +201,7 @@ class StatementParser {
 
     static Entry normalize(String posted, String purchase, String description, String amount, String kind, String reference) {
         if (posted == null || amount == null || kind == null || description == null ||
+                description.length() > MAX_RAW_DESCRIPTION ||
                 !MONEY.matcher(amount.strip()).matches()) {
             throw new IllegalArgumentException();
         }
@@ -222,6 +224,7 @@ class StatementParser {
     }
 
     static String mask(String text) {
-        return SENSITIVE.matcher(text).replaceAll("[masked]").replaceAll("\\p{Cntrl}", " ").strip();
+        var normalized = text.replaceAll("\\p{Cntrl}", " ");
+        return SENSITIVE.matcher(normalized).replaceAll("[masked]").strip();
     }
 }

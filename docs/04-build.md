@@ -124,7 +124,7 @@ CSRF values are kept in memory and refreshed after login. The server session coo
 
 ### Verification commands
 
-With PostgreSQL running, start the backend as documented in the [README](../README.md#local-setup). Browser tests require a local synthetic curator account. Set `CASHBACK_TEST_CREDENTIAL_FILE` to an owner-only file outside Git with JSON keys `login` and `password`. The suite creates or changes synthetic records, so use a disposable development schema. Set `CASHBACK_BROWSER_CHANNEL=chrome` to use installed Chrome. Otherwise provision Playwright Chromium with `npx playwright install chromium` if it is unavailable.
+With PostgreSQL running, start the backend as documented in the [README](../README.md#local-development-prerequisites). Browser tests require a local synthetic curator account. Set `CASHBACK_TEST_CREDENTIAL_FILE` to an owner-only file outside Git with JSON keys `login` and `password`. The suite creates or changes synthetic records, so use a disposable development schema. Set `CASHBACK_BROWSER_CHANNEL=chrome` to use installed Chrome. Otherwise provision Playwright Chromium with `npx playwright install chromium` if it is unavailable.
 
 ```sh
 cd frontend

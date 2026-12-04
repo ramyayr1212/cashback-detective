@@ -282,6 +282,124 @@ class LedgerIntegrationTest {
         send(alice,post("/api/v1/complaint-drafts"),Map.of("resultIds",java.util.List.of(result.path("id").asText())),422);
     }
 
+    @Test
+    void invalidUploadInputsDoNotCreateLedgerEntries() throws Exception {
+        String card = card(alice);
+        String uploadPath = "/api/v1/cards/{id}/statements";
+        mvc.perform(alice.mutation(multipart(uploadPath, card)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+        mvc.perform(alice.mutation(multipart(uploadPath, card)
+                        .file(new MockMultipartFile("file", "empty.csv", "text/csv", new byte[0]))))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("EMPTY_UPLOAD"));
+        mvc.perform(alice.mutation(multipart(uploadPath, card)
+                        .file(new MockMultipartFile("file", "fictional.txt", "text/plain", csv(StatementParserTest.ROW)))))
+                .andExpect(status().isUnsupportedMediaType()).andExpect(jsonPath("$.code").value("UNSUPPORTED_FORMAT"));
+
+        var headerOnly = StatementParserTest.HEADER.getBytes(StandardCharsets.UTF_8);
+        var malformed = (StatementParserTest.HEADER + "\n2026-11-09,,\"unclosed description").getBytes(StandardCharsets.UTF_8);
+        for (var file : java.util.List.of(headerOnly, malformed)) {
+            String id = upload(alice, card, "broken.csv", "text/csv", file, 202);
+            var failed = await(alice, id, "FAILED");
+            assertThat(failed.path("warning").asText()).isEqualTo("INVALID_OR_UNSUPPORTED_STATEMENT");
+            assertThat(failed.path("rowCount").asInt()).isZero();
+            send(alice,post("/api/v1/statements/{id}/confirm",id),Map.of("revision",failed.path("revision").asInt()),409);
+        }
+        mvc.perform(get("/api/v1/cards/{id}/transactions",card).session(alice.session()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    @Test
+    void repeatedTransactionAndCreditReferencesProduceOneAllocationAndStableDashboard() throws Exception {
+        String card = card(alice);
+        String rule = send(alice,post("/api/v1/rules"),Map.of("productKey","SYNTHETIC"),201).path("id").asText();
+        var versionInput = json.readTree("""
+                {"effectiveFrom":"2026-01-01","effectiveToExclusive":"2027-01-01","source":"synthetic:qa-duplicates",
+                 "policy":{"cycleDay":1,"settlementDays":3,"rounding":"HALF_UP","minimumAmount":"0.00",
+                  "monthlyCap":"1000.00","defaultPercent":"6.25","merchantPercents":{},
+                  "eligibleCategories":[],"excludedCategories":[],"excludedMerchants":[]}}
+                """);
+        String version = send(alice,post("/api/v1/rules/{id}/versions",rule),versionInput,201).path("id").asText();
+        send(alice,post("/api/v1/rules/{id}/versions/{version}/approval",rule,version),
+                Map.of("reviewNote","Reviewed fictional QA policy"),200);
+
+        String purchase = "2026-03-06,,Synthetic shop,320.00,PURCHASE,QA_PURCHASE";
+        String credit = "2026-04-02,,Synthetic cashback,-12.30,CASHBACK_CREDIT,QA_CREDIT";
+        var first = csv(purchase, purchase, credit, credit);
+        String imported = demoUpload(alice,card,first,"duplicate-lines.csv",202);
+        confirmDemo(alice, imported, true);
+        assertThat(demoUpload(alice,card,first,"unchanged.csv",200)).isEqualTo(imported);
+        confirmDemo(alice,demoUpload(alice,card,csv(credit),"overlap.csv",202),false);
+        mvc.perform(get("/api/v1/cards/{id}/transactions",card).session(alice.session()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2));
+
+        String id = run(alice,card,"2026-03-01","2026-04-01","2026-04-05","qa-duplicates",202);
+        assertThat(run(alice,card,"2026-03-01","2026-04-01","2026-04-05","qa-duplicates",200)).isEqualTo(id);
+        assertThat(run(alice,card,"2026-03-01","2026-04-01","2026-04-05","qa-retry",200)).isEqualTo(id);
+        var actual = finding(alice,id,"2026-03-01");
+        // 320.00 × 6.25% = 20.00. One 12.30 credit leaves 7.70.
+        assertFinding(actual,"POTENTIAL_DISCREPANCY","20.00","12.30","7.70");
+        assertThat(actual.path("calculations").size()).isEqualTo(1);
+        assertThat(actual.path("credits").size()).isEqualTo(1);
+        assertThat(db.sql("select count(*) from credit_allocation where run_id=:id")
+                .param("id",UUID.fromString(id)).query(Integer.class).single()).isEqualTo(1);
+        mvc.perform(get("/api/v1/dashboard").session(alice.session()).param("cardId",card).param("cycle","2026-03-01"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.cashback.expectedAmount").value("20.00"))
+                .andExpect(jsonPath("$.cashback.creditedAmount").value("12.30"));
+    }
+
+    @Test
+    void revisedPurchaseWithAnEarlierRefundDeadlineCannotGenerateAnOverdueDraft() throws Exception {
+        String card = card(alice);
+        String imported = demoUpload(alice,card,
+                csv("2026-03-02,,Synthetic purchase,120.00,PURCHASE,QA_REDATE"),"redate.csv",202);
+        confirmDemo(alice,imported,true);
+        var ledger = read(mvc.perform(get("/api/v1/cards/{id}/transactions",card).session(alice.session()))
+                .andExpect(status().isOk()).andReturn()).path("items").get(0);
+        String purchase = ledger.path("id").asText();
+        String expectation = refund(card,purchase,"80.00","2026-03-10");
+        String before = run(alice,card,"2026-03-01","2026-04-01","2026-03-09","qa-before-redate",202);
+        assertFinding(finding(alice,before,expectation),"PENDING","80.00","0.00","80.00");
+
+        send(alice,patch("/api/v1/transactions/{id}",purchase),Map.of(
+                "revision",1,"reason","Synthetic posted-date correction",
+                "entry",Map.of("postedOn","2026-03-12","description","Synthetic purchase","signedAmount","120.00",
+                        "kind","PURCHASE","issuerReference","QA_REDATE")),200);
+        String revised = run(alice,card,"2026-03-01","2026-04-01","2026-03-20","qa-after-redate",202);
+        var invalidated = finding(alice,revised,expectation);
+        assertFinding(invalidated,"INSUFFICIENT_INFORMATION","80.00","0.00",null);
+        assertThat(invalidated.path("reasonCodes").toString()).contains("PURCHASE_CHANGED_SINCE_REVIEW");
+        send(alice,post("/api/v1/complaint-drafts"),
+                Map.of("resultIds",java.util.List.of(invalidated.path("id").asText())),422);
+
+        String unaffected = run(alice,card,"2026-04-01","2026-05-01","2026-05-04","qa-unaffected-cycle",202);
+        // Recreate the superseded engine's persisted finding in the disposable schema.
+        UUID legacyRunId = UUID.fromString(revised);
+        db.sql("""
+                update reconciliation_result
+                set status='POTENTIAL_DISCREPANCY',
+                    detail=jsonb_set(jsonb_set(detail,'{status}',to_jsonb('POTENTIAL_DISCREPANCY'::text)),
+                                     '{difference}',to_jsonb('80.00'::text))
+                where id=:id
+                """).param("id", UUID.fromString(invalidated.path("id").asText())).update();
+        var migration = new org.springframework.core.io.ClassPathResource(
+                "db/migration/V4__withdraw_inconsistent_refund_publications.sql");
+        try (var stream = migration.getInputStream()) {
+            db.sql(new String(stream.readAllBytes(), StandardCharsets.UTF_8)).update();
+        }
+        assertThat(db.sql("select run_id from published_reconciliation where card_id=:card")
+                .param("card", UUID.fromString(card)).query(UUID.class).list()).containsExactly(UUID.fromString(unaffected));
+        assertThat(db.sql("select count(*) from reconciliation_run where id=:id")
+                .param("id", legacyRunId).query(Integer.class).single()).isEqualTo(1);
+        send(alice,post("/api/v1/complaint-drafts"),
+                Map.of("resultIds",java.util.List.of(invalidated.path("id").asText())),409);
+
+        send(alice,patch("/api/v1/refunds/{id}",expectation),Map.of(
+                "revision",1,"expectedAmount","80.00","dueOn","2026-03-22","timingBasis","USER_ENTERED",
+                "evidence","Synthetic confirmed deadline"),200);
+        String reviewed = run(alice,card,"2026-03-01","2026-04-01","2026-03-20","qa-updated-deadline",202);
+        assertFinding(finding(alice,reviewed,expectation),"PENDING","80.00","0.00","80.00");
+    }
+
     private String configureRule(Login login, String product) throws Exception {
         String rule = send(login,post("/api/v1/rules"),Map.of("productKey",product),201).path("id").asText();
         var input = json.readTree(Files.readString(DEMO.resolve("policy.json")));

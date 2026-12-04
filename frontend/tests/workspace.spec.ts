@@ -79,6 +79,9 @@ test('statement upload validates inputs, reviews an unresolved row and detects a
   await file.setInputFiles({ name: 'wrong.txt', mimeType: 'text/plain', buffer: Buffer.from('fictional') });
   await upload.click();
   await expect(page.getByRole('alert')).toContainText('supported text PDF');
+  await file.setInputFiles({ name: 'empty.csv', mimeType: 'text/csv', buffer: Buffer.alloc(0) });
+  await upload.click();
+  await expect(page.getByRole('alert')).toContainText('selected file is empty');
   const fixture = Buffer.from('posted_on,purchase_on,description,amount,kind,reference\n2026-11-10,,Synthetic Studio,100.123,PURCHASE,DEMO_FIX\n');
   await file.setInputFiles({ name: 'review.csv', mimeType: 'text/csv', buffer: fixture });
   await upload.click();

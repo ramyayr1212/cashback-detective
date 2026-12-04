@@ -9,7 +9,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 final class ReconciliationEngine {
-    static final String VERSION = "synthetic-cycle-v1";
+    static final String VERSION = "synthetic-cycle-v2";
     private static final BigDecimal ZERO = new BigDecimal("0.00");
 
     private final Snapshot input;
@@ -271,7 +271,9 @@ final class ReconciliationEngine {
             }
         }
         var reasons = new LinkedHashSet<String>();
-        if (purchase.kind() != Kind.PURCHASE || purchase.amount().compareTo(refund.expectedAmount()) < 0) {
+        boolean deadlineBeforePurchase = refund.dueOn() != null && refund.dueOn().isBefore(purchase.postedOn());
+        if (purchase.kind() != Kind.PURCHASE || purchase.amount().compareTo(refund.expectedAmount()) < 0
+                || deadlineBeforePurchase) {
             reasons.add("PURCHASE_CHANGED_SINCE_REVIEW");
         }
         if (sum(credits).compareTo(refund.expectedAmount()) < 0 && !candidates.isEmpty()) {

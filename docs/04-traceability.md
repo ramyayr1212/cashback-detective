@@ -108,3 +108,14 @@ The latest baseline count is nine fully verified, five partially implemented and
 | F05, F09, F10 | **Fully verified within their supported synthetic scope** | The competition workspace retains the February ₹1,768 result, report downloads and scheduled reconciliation. |
 
 The baseline count remains nine fully verified, five partially implemented and two blocked by external issuer verification. See [Milestone 6.4](06-review.md#milestone-64--security-hardening-and-synthetic-demo).
+
+## Stage 6 closure
+
+| Classification | Requirements | Verification and boundary |
+| --- | --- | --- |
+| **Fully implemented and verified in the local synthetic scope** | F02, F05–F10, N03, N06 | Import provenance, calculation findings and refunds, filters, masked reports/drafts, monthly execution and synthetic-only operation passed. Stage 6.5 verifies the end-to-end packaged competition workflow. |
+| **Partially implemented** | F04, N01, N02, N04, N05 | Approved synthetic calculations, ownership, local parser bounds, accessible browser controls and local packaging passed. Issuer-specific calculation variants, hosted data protection, PDF tagging, native assistive technology and CI/operations remain open. |
+| **Blocked by external verification** | F01, F03 | The supported synthetic import schemas and rule versioning passed. Real issuer activation awaits representative statement layout, terms and effective-date evidence. |
+| **Unimplemented acceptance items** | Within N01, N02, N04 and N05 | Whole-account erasure, historical masking remediation, process-level parser isolation, hosted abuse controls, accessible PDF tagging, GitHub Actions CI and hosted release verification. No complete baseline requirement is absent. |
+
+Coverage stays at nine fully verified, five partial and two externally blocked baseline requirements. See [Stage 6 closure and release readiness](06-review-completion.md).

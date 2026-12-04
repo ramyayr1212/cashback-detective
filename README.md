@@ -4,18 +4,20 @@ Intelligent Cashback and Refund Reconciliation
 
 *Every transaction. Every reward. Accounted for.*
 
-Cashback Detective is a planned web application that checks imported credit card statements for potential missing cashback and delayed refunds. The first release focuses on the Flipkart Axis Bank credit card and will explain each result using the available statement data and applicable issuer terms.
+Cashback Detective checks imported credit card statements for potential missing cashback and delayed refunds. The packaged application supports statement review, evidence-based findings, masked reports and drafts, and opt-in monthly reconciliation. The local competition candidate uses fictional data and synthetic rules. Flipkart Axis Bank statement layouts and reward terms remain unverified.
 
 ## Project status
 
-The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is due January 2, 2027. Stage 1 is approved and committed. Stages 1–3 are approved. Milestones 4.1 and 4.2 cover the verified local environment and the Spring Boot import and ledger API. Milestone 4.3 adds synthetic cashback and refund reconciliation and complaint drafts. Milestone 4.5 packages the web workspace and API into a single executable JAR. Milestone 4.6 verified the local synthetic workflow and packaged JAR. Stage 5 awaits approval.
+The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is due January 2, 2027. Stage 6 is closed for the locally verified synthetic scope. See the [Stage 6 completion report](docs/06-review-completion.md) for verified features, remaining risks and the Stage 7 checklist. Hosted deployment and real financial-data use remain gated.
 
 - [Stage 1 brief, Mac audit and recommended stack](docs/01-understand.md)
 - [Stage 2 roadmap and release plan](docs/02-plan.md)
 - [Stage 3 design and requirement traceability](docs/03-design.md)
 - [Stage 4 build and verification](docs/04-build.md)
 - [Stage 4 completion report](docs/04-completion.md)
-- [Stage 4 requirements traceability](docs/04-traceability.md)
+- [Requirements traceability through Stage 6](docs/04-traceability.md#stage-6-closure)
+- [Stage 5 testing closure](docs/05-testing-completion.md)
+- [Stage 6 feature and verification record](docs/06-review.md)
 - [Project instructions](AGENTS.md)
 - [Codex usage log](evidence/codex-usage-log.md)
 - [Evidence entry template](docs/evidence/template.md)
@@ -46,9 +48,13 @@ For frontend development, run the backend with `scripts/with-java21 ./mvnw sprin
 
 Run frontend typecheck, lint and build from `frontend`. To include the PostgreSQL-backed backend tests, set `CASHBACK_RUN_DB_TESTS=1` and run `scripts/with-java21 ./mvnw -B -ntp -Pproduction clean verify` from the root while PostgreSQL is running. See the [Build guide](docs/04-build.md#milestone-45--production-integration) for browser verification and the production artifact boundaries.
 
-## Synthetic reconciliation demo
+## Synthetic competition profile
 
-The [synthetic dataset](fixtures/synthetic/reconciliation/README.md) and [reconciliation API guide](docs/04-build.md#api-additions) show how to reproduce the ₹1,768 cashback shortfall, matched and pending rewards, and delayed refunds. To configure the synthetic policy locally, set `CASHBACK_LOCAL_CURATOR=true` for the local account and sign in after restart. Flipkart Axis Bank terms remain unverified.
+The ordinary loopback profile supports sign-in and the curator's synthetic fixture workflow. The separately configured **synthetic-demo** profile creates a disposable workspace per visitor. Its server accepts bundled fictional statements and denies arbitrary uploads. Use a dedicated PostgreSQL database and restricted role with a matching Flyway and JDBC schema prefixed with `demo_`. Supply the database URL and credentials through the environment and use a separate private data directory. Set `SPRING_PROFILES_ACTIVE=synthetic-demo` without `local`. Full local configuration is in the [synthetic profile guide](docs/06-review.md#local-configuration-and-deployment-controls).
+
+Open the loopback URL and choose **Open synthetic demo** → **Start synthetic demo**. Select **Feb 2026** on Overview to see ₹1,768.00 expected, ₹0.00 credited and a ₹1,768.00 potential discrepancy. In **Cashback**, download the PDF and CSV reports. Use **Synthetic demo** to preview and confirm the bundled statement, demonstrate repeat-import handling, and reset the isolated workspace.
+
+The profile keeps Secure cookies enabled. A hosted demonstration needs a restricted HTTPS entry and the deployment controls in the [Stage 7 checklist](docs/06-review-completion.md#stage-7-deployment-checklist). No public deployment is part of this release record.
 
 ## Data handling
 

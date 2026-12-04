@@ -196,6 +196,15 @@ Record each work session here. Preserve the actual prompt or an explicitly label
 - **Observed results** — Backend 87, ordinary packaged browser 60, synthetic demo browser 3 and Vite Chrome 18 passed. Zero final failures or skips. Lint, type checking and clean production packaging passed. Verified isolation, reset, bundled import, password revocation, reports and the scheduled synthetic INR 1,768.00 result. Captured actual packaged demo screenshots. Removed application instances and disposable schemas, credentials and files after verification.
 - **Evidence and approval** — [Milestone 6.4 report](../docs/06-review.md#milestone-64--security-hardening-and-synthetic-demo) and [traceability](../docs/04-traceability.md#milestone-64-verification-update). No public deployment. Approval for the next milestone is pending.
 
+## December 4, 2026 · Milestone 6.5 release review and Stage 6 closure
+
+- **Actual prompt excerpts** — “Proceed to Milestone 6.5 — Final Code Review, Release Readiness Assessment and Stage 6 Closure.” “Fix confirmed critical defects and add regression tests.” “Do not deploy publicly or publish to GitHub during this milestone.”
+- **Model and effort** — GPT-6 family identified in the session. Exact variant and reasoning effort unavailable. No model override selected.
+- **Review and fixes** — Reviewed the application, approved requirements and prior test evidence. Moved demo schema validation ahead of Flyway, added a per-visitor manual-run budget and made bundled-repeat and practice-card state visible. Added regression assertions and expanded the packaged synthetic journey.
+- **Observed verification** — Backend 90, ordinary packaged browser 60, synthetic packaged browser 3 and Vite 18 passed. Zero failures or skips. A second clean production build also passed 90 backend cases and produced a byte-identical JAR. Type checking and lint passed. All three demo browser engines observed scheduled February results, independently confirmed through PostgreSQL.
+- **Hygiene** — Inspected reachable Git blobs and executable JAR resources locally. No matching credentials or private inputs were found. Recorded the inferred local Git identity for review and did not rewrite history or publish.
+- **Evidence and approval** — [Stage 6 completion report and Stage 7 checklist](../docs/06-review-completion.md), [closure traceability](../docs/04-traceability.md#stage-6-closure), and Git-ignored synthetic screenshots. Local synthetic candidate verified. Deployment and real-data use remain gated. Stage 7 approval is pending.
+
 ## Entry template
 
 - **Date, time zone and lifecycle stage**

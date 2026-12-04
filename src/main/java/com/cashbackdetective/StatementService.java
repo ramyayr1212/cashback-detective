@@ -185,6 +185,7 @@ class StatementService {
 }
 
 @Service
+@org.springframework.context.annotation.Profile("!synthetic-demo")
 class ImportWorker {
     private final LedgerRepository ledger;
     private final Quarantine quarantine;
@@ -199,7 +200,7 @@ class ImportWorker {
         this.db = db;
     }
 
-    @Scheduled(fixedDelayString = "${cashback.import-delay-ms:750}")
+    @Scheduled(fixedDelayString = "${cashback.import-delay-ms:750}", scheduler = "statementScheduler")
     @Transactional
     public void poll() {
         ledger.job().ifPresent(this::process);
@@ -221,7 +222,7 @@ class ImportWorker {
         StatementService.removeAfterCommit(quarantine, job.id());
     }
 
-    @Scheduled(fixedDelay = 300_000, initialDelay = 300_000)
+    @Scheduled(fixedDelay = 300_000, initialDelay = 300_000, scheduler = "statementScheduler")
     @Transactional
     public void expire() {
         for (var id : ledger.expire()) {

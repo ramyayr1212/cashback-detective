@@ -42,7 +42,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"cashback.import-delay-ms=50", "cashback.automation.worker-enabled=false"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"cashback.import-delay-ms=50", "cashback.automation.worker-enabled=false", "cashback.limits.login-client=200", "cashback.limits.login-account=100", "cashback.limits.upload=50"})
 @Import({LedgerIntegrationTest.ShortSessions.class, LedgerIntegrationTest.ControlledAutomationClock.class})
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "CASHBACK_RUN_DB_TESTS", matches = "1")
@@ -54,6 +54,7 @@ class LedgerIntegrationTest {
     @Autowired JdbcClient db;
     @Autowired ObjectMapper json;
     @Autowired PasswordEncoder passwords;
+    @Autowired RequestBudgets requestBudgets;
     @Autowired TestClock automationClock;
     @Autowired ReconciliationAutomation automation;
     @Autowired AutomationRepository automationRepository;
@@ -73,7 +74,8 @@ class LedgerIntegrationTest {
 
     @AfterAll
     static void cleanup(@Autowired JdbcClient db,
-                        @Autowired org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler scheduler)
+                        @Autowired @org.springframework.beans.factory.annotation.Qualifier("statementScheduler")
+                        org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler scheduler)
             throws InterruptedException {
         var worker = scheduler.getScheduledThreadPoolExecutor();
         worker.shutdown();
@@ -86,6 +88,63 @@ class LedgerIntegrationTest {
         automationClock.at("2026-03-05T00:00:00Z");
         alice = signIn(true);
         bob = signIn(false);
+    }
+
+    @Test
+    void changingPasswordRequiresCurrentPasswordAndInvalidatesAllExistingSessions() throws Exception {
+        String card = card(alice);
+        String login = db.sql("select a.login from account a join credit_card c on c.owner_id=a.id where c.id=:id")
+                .param("id",UUID.fromString(card)).query(String.class).single();
+        var other = new MockHttpSession();
+        send(token(other),post("/api/v1/session"),Map.of("login",login,"password",alice.password()),200);
+        mvc.perform(get("/api/v1/cards").session(other)).andExpect(status().isOk());
+        String replacement = UUID.randomUUID().toString();
+        send(alice,put("/api/v1/session/password"),
+                Map.of("currentPassword","synthetic incorrect","newPassword",replacement),403);
+        mvc.perform(get("/api/v1/cards").session(other)).andExpect(status().isOk());
+        long auditsBefore = db.sql("select count(*) from audit_event where action='PASSWORD_CHANGED'").query(Long.class).single();
+        send(alice,put("/api/v1/session/password"),
+                Map.of("currentPassword",alice.password(),"newPassword",replacement),204);
+        assertThat(alice.session().isInvalid()).isTrue();
+        mvc.perform(get("/api/v1/cards/{id}",card).session(other)).andExpect(status().isUnauthorized());
+        var newSession = new MockHttpSession();
+        send(token(newSession),post("/api/v1/session"),Map.of("login",login,"password",alice.password()),401);
+        send(token(newSession),post("/api/v1/session"),Map.of("login",login,"password",replacement),200);
+        mvc.perform(get("/api/v1/cards/{id}",card).session(newSession)).andExpect(status().isOk());
+        assertThat(db.sql("select count(*) from audit_event where action='PASSWORD_CHANGED'").query(Long.class).single())
+                .isEqualTo(auditsBefore + 1);
+    }
+
+    @Test
+    void exhaustedLoginBudgetReturnsSanitizedRetryResponse() throws Exception {
+        String login = "synthetic-qa-" + UUID.randomUUID();
+        for (int attempt = 0; attempt < 100; attempt++) {
+            requestBudgets.login("synthetic-test-client", login);
+        }
+        var anonymous = token(new MockHttpSession());
+        var result = mvc.perform(anonymous.mutation(post("/api/v1/session")).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("login",login,"password","synthetic wrong password"))))
+                .andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After", "60"))
+                .andExpect(jsonPath("$.code").value("RATE_LIMITED")).andReturn();
+        assertThat(result.getResponse().getContentAsString()).doesNotContain(login,"synthetic wrong password");
+    }
+
+    @Test
+    void appliesUploadBudgetBeforeImportAndRejectsOversizedJson() throws Exception {
+        String card = card(alice);
+        String login = db.sql("select a.login from account a join credit_card c on c.owner_id=a.id where c.id=:id")
+                .param("id",UUID.fromString(card)).query(String.class).single();
+        for (int i=0; i<50; i++) {
+            requestBudgets.upload(login);
+        }
+        mvc.perform(alice.mutation(multipart("/api/v1/cards/{id}/statements",card)
+                .file(new MockMultipartFile("file","fixture.csv","text/csv",csv(StatementParserTest.ROW)))))
+                .andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After","60"));
+        mvc.perform(get("/api/v1/cards/{id}/statements",card).session(alice.session()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0));
+        mvc.perform(alice.mutation(post("/api/v1/cards")).contentType("application/json")
+                .content("{\"nickname\":\"" + "x".repeat(65_536) + "\"}"))
+                .andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("REQUEST_TOO_LARGE"));
     }
 
     @Test

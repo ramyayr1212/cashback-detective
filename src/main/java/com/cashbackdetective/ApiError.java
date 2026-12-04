@@ -39,8 +39,12 @@ final class ApiError extends RuntimeException {
 @RestControllerAdvice
 class ApiExceptionAdvice {
     @ExceptionHandler(ApiError.class)
-    ProblemDetail apiError(ApiError error, HttpServletRequest request) {
-        return problem(error.status, error.code, request);
+    ResponseEntity<ProblemDetail> apiError(ApiError error, HttpServletRequest request) {
+        var response = ResponseEntity.status(error.status);
+        if (error.status == HttpStatus.TOO_MANY_REQUESTS) {
+            response.header("Retry-After", "60");
+        }
+        return response.body(problem(error.status, error.code, request));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

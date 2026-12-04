@@ -5,7 +5,7 @@ import {
   LogOut, Menu, RotateCcw, ShieldCheck, Upload, X,
 } from 'lucide-react';
 import { api, client } from './api';
-import { seedDemo, isDemo } from './demo';
+import { seedDemo, isDemo, demoNames } from './demo';
 import { Dashboard, emptyDashboardFilters } from './dashboard';
 import { Statements, StatementReview, Ledger } from './statements';
 import { Analysis, Discrepancies, ResultDetail, Refunds, Complaint } from './reconciliation';
@@ -31,12 +31,13 @@ const nav = [
   { to: '/settings', label: 'Settings', icon: CreditCard },
 ];
 
-function Landing({ authenticated }: { authenticated: boolean }) {
+function Landing({ authenticated, syntheticDemo }: { authenticated: boolean; syntheticDemo?: boolean }) {
   return <div className="landing">
     <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus(); }}>Skip to content</a>
     <header className="landing-top"><a href="#/" aria-label="Cashback Detective home"><Brand /></a>
-      <a className="button secondary" href={authenticated ? '#/dashboard' : '#/sign-in'}>{authenticated ? 'Go to overview' : 'Sign in'}<ArrowRight size={16} aria-hidden /></a></header>
+      <a className="button secondary" href={authenticated ? '#/dashboard' : syntheticDemo ? '#/demo' : '#/sign-in'}>{authenticated ? 'Go to overview' : syntheticDemo ? 'Enter demo' : 'Sign in'}<ArrowRight size={16} aria-hidden /></a></header>
     <main id="main-content" tabIndex={-1}>
+      {syntheticDemo && <div className="demo-banner"><ShieldCheck size={15} aria-hidden /> Synthetic demonstration <span>Fictional data only. Personal uploads are disabled.</span></div>}
       <section className="landing-hero">
         <div className="landing-copy"><span className="eyebrow"><ShieldCheck size={16} aria-hidden /> Statement reconciliation</span>
           <h1>Know where your<br /> rewards stand.</h1>
@@ -103,6 +104,51 @@ function Demo({ curator, onReady }: { curator: boolean; onReady: (id: string) =>
   </>;
 }
 
+function DemoEntry({ onReady }: { onReady: (state: Session) => void }) {
+  const action = useAction();
+  return <main className="auth-layout"><div className="auth-card panel">
+    <Brand />
+    <h1>Synthetic demonstration</h1>
+    <p>Open a private, temporary workspace with fictional statements and reconciliation results. Personal uploads are disabled.</p>
+    <button type="button" className="button primary" disabled={action.busy} onClick={() => void action.run(async () => {
+      await api.startDemo();
+      onReady(await client.session());
+    })}>{action.busy ? 'Preparing synthetic workspace…' : 'Start synthetic demo'}</button>
+    <ErrorNotice error={action.error} />
+  </div></main>;
+}
+
+function CompetitionDemo({ onReset }: { onReset: (id: string) => void }) {
+  const action = useAction();
+  const [reset, setReset] = useState(false);
+  const resetTrigger = useRef<HTMLButtonElement>(null);
+  return <>
+    <PageHeader title="Synthetic demonstration" description="This workspace uses fictional fixtures. Explore results or practise reviewing a bundled import." />
+    <Panel title="Practice statement import">
+      <p>The server supplies a fixed synthetic CSV. Review the rows, then confirm them on the practice card.</p>
+      <button type="button" className="button primary" disabled={action.busy} onClick={() => void action.run(async () => {
+        const result = await api.demoImport();
+        go('/statements/' + result.id);
+      })}>Preview bundled statement</button>
+    </Panel>
+    <Panel title="Reset your demo workspace">
+      <p>Reset removes the cards, reports and schedules in this temporary workspace and reloads its fictional examples.</p>
+      {reset ? <div className="button-row">
+        <button type="button" className="button danger" disabled={action.busy} onClick={() => void action.run(async () => {
+          const result = await api.resetDemo();
+          onReset(result.cardId);
+        })}>Confirm demo reset</button>
+        <button type="button" className="button secondary" onClick={() => {
+          setReset(false);
+          requestAnimationFrame(() => resetTrigger.current?.focus());
+        }}>Cancel</button>
+      </div> : <button ref={resetTrigger} type="button" className="button secondary" onClick={() => setReset(true)}>Review demo reset</button>}
+      {action.busy && <Loading>Preparing fictional records…</Loading>}
+      <ErrorNotice error={action.error} />
+    </Panel>
+  </>;
+}
+
 function Workspace({ route, session, onLogout }: { route: string; session: Session; onLogout: () => Promise<void> }) {
   const cards = useLoad('cards', api.cards, true);
   const [selected, setSelected] = useState<string | null>(null);
@@ -112,7 +158,9 @@ function Workspace({ route, session, onLogout }: { route: string; session: Sessi
   const main = useRef<HTMLElement>(null);
   const mobileToggle = useRef<HTMLButtonElement>(null);
   const action = useAction();
-  const activeCard = allCards ? undefined : cards.data?.find(item => item.id === selected) ?? cards.data?.[0];
+  const activeCard = allCards ? undefined : cards.data?.find(item => item.id === selected)
+    ?? (session.syntheticDemo ? cards.data?.find(item => item.nickname === demoNames.SYNTHETIC) : undefined)
+    ?? cards.data?.[0];
   const activePath = route.split('?')[0];
   useEffect(() => {
     main.current?.focus();
@@ -136,7 +184,7 @@ function Workspace({ route, session, onLogout }: { route: string; session: Sessi
     }
   }
 
-  const links = (mobile = false) => nav.map(item => {
+  const links = (mobile = false) => nav.filter(item => !session.syntheticDemo || item.to !== '/settings').map(item => {
     const Icon = item.icon;
     const active = activePath === item.to || activePath.startsWith(item.to + '/');
     return <a key={item.to} href={'#' + item.to} className={active ? 'nav-link active' : 'nav-link'}
@@ -150,17 +198,20 @@ function Workspace({ route, session, onLogout }: { route: string; session: Sessi
 
   function page() {
     if (activePath === '/dashboard') return <Dashboard card={activeCard} cards={cards.data ?? []} filters={dashboardFilters} onFilters={setDashboardFilters} />;
+    if (activePath === '/demo' && session.syntheticDemo) return <CompetitionDemo onReset={id => {
+      select(id); cards.reload(); go('/dashboard');
+    }} />;
     if (activePath === '/demo') return <Demo curator={Boolean(session.canCurate)} onReady={id => { select(id); cards.reload(); go('/dashboard'); }} />;
-    if (activePath === '/statements') return <Statements card={activeCard} />;
-    if (activePath.startsWith('/statements/')) return <StatementReview id={activePath.split('/')[2]} />;
-    if (activePath === '/ledger') return <Ledger card={activeCard} />;
+    if (activePath === '/statements') return <Statements card={activeCard} syntheticDemo={session.syntheticDemo} />;
+    if (activePath.startsWith('/statements/')) return <StatementReview id={activePath.split('/')[2]} syntheticDemo={session.syntheticDemo} />;
+    if (activePath === '/ledger') return <Ledger card={activeCard} readOnly={session.syntheticDemo} />;
     if (activePath === '/cashback') return <Analysis card={activeCard} />;
-    if (activePath === '/refunds') return <Refunds card={activeCard} />;
+    if (activePath === '/refunds') return <Refunds card={activeCard} readOnly={session.syntheticDemo} />;
     if (activePath === '/discrepancies') return <Discrepancies card={activeCard} cards={cards.data ?? []} />;
-    if (activePath.startsWith('/results/')) return <ResultDetail id={activePath.split('/')[2]} cards={cards.data ?? []} />;
+    if (activePath.startsWith('/results/')) return <ResultDetail id={activePath.split('/')[2]} cards={cards.data ?? []} readOnly={session.syntheticDemo} />;
     if (activePath.startsWith('/complaints/')) return <Complaint id={activePath.split('/')[2]} />;
     if (activePath === '/rules') return <Rules curator={Boolean(session.canCurate)} />;
-    if (activePath === '/settings') return <Settings cards={cards.data ?? []} refresh={cards.reload} onSelect={select} onLogout={onLogout} />;
+    if (activePath === '/settings' && !session.syntheticDemo) return <Settings cards={cards.data ?? []} refresh={cards.reload} onSelect={select} onLogout={onLogout} />;
     return <Empty title="Page unavailable"><a className="button secondary" href="#/dashboard">Return to overview</a></Empty>;
   }
 
@@ -196,7 +247,9 @@ function Workspace({ route, session, onLogout }: { route: string; session: Sessi
         <button className="button secondary" onClick={() => void action.run(onLogout)}>Sign out</button></nav>}
       <main id="main-content" className="content" tabIndex={-1} ref={main}>
         <ErrorNotice error={cards.error} retry={cards.reload} /><ErrorNotice error={action.error} />
-        {isDemo(activeCard) && <div className="demo-banner"><ShieldCheck size={15} aria-hidden /> Synthetic data <span>Fictional statements and results</span></div>}
+        {(session.syntheticDemo || isDemo(activeCard)) && <div className="demo-banner"><ShieldCheck size={15} aria-hidden />
+          {session.syntheticDemo ? 'Synthetic demonstration' : 'Synthetic data'} <span>{session.syntheticDemo
+            ? 'Fictional data only. Personal uploads are disabled.' : 'Fictional statements and results'}</span></div>}
         {cards.loading && !cards.data ? <Loading>Loading workspace…</Loading> : <div key={activePath}>{page()}</div>}
       </main>
     </div>
@@ -217,21 +270,24 @@ function App() {
       const previous = currentRoute();
       if (previous !== '/' && previous !== '/sign-in') setReturnTo(previous);
       setExpired(true);
-      setSession({ authenticated: false, csrfHeader: '', csrfToken: '' });
+      setSession(current => ({ authenticated: false, csrfHeader: '', csrfToken: '', syntheticDemo: current?.syntheticDemo }));
       go('/sign-in');
     };
     return () => { abort.abort(); client.onExpired = () => {}; };
   }, [retry]);
 
-  if (route === '/') return <Landing authenticated={Boolean(session?.authenticated)} />;
+  if (route === '/') return <Landing authenticated={Boolean(session?.authenticated)} syntheticDemo={session?.syntheticDemo} />;
   if (error && !session) return <main className="auth-layout"><ErrorNotice error={error} retry={() => { setError(undefined); setRetry(value => value + 1); }} /></main>;
   if (!session) return <main className="auth-layout"><Loading>Checking session…</Loading></main>;
+  if (!session.authenticated && session.syntheticDemo) {
+    return <DemoEntry onReady={state => { setSession(state); setExpired(false); go('/dashboard'); }} />;
+  }
   if (!session.authenticated || route === '/sign-in') {
     const after = route === '/sign-in' ? returnTo : route;
     return <SignIn after={after} expired={expired} onLogin={state => { setSession(state); setExpired(false); }} />;
   }
   return <Workspace route={route} session={session} onLogout={async () => {
-    await client.logout(); setSession({ authenticated: false, csrfHeader: '', csrfToken: '' });
+    await client.logout(); setSession({ authenticated: false, csrfHeader: '', csrfToken: '', syntheticDemo: session.syntheticDemo });
     setReturnTo('/dashboard'); setExpired(false); go('/');
   }} />;
 }

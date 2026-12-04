@@ -48,8 +48,17 @@ class StatementParser {
     }
 
     private List<ParsedRow> csv(Path file) throws IOException {
-        try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8);
-             var parser = CSVFormat.RFC4180.parse(reader)) {
+        try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            return readCsv(reader);
+        }
+    }
+
+    List<ParsedRow> bundledCsv(java.io.InputStream input) throws IOException {
+        return readCsv(new java.io.InputStreamReader(input, StandardCharsets.UTF_8));
+    }
+
+    private List<ParsedRow> readCsv(java.io.Reader reader) throws IOException {
+        try (var parser = CSVFormat.RFC4180.parse(reader)) {
             var iterator = parser.iterator();
             if (!iterator.hasNext()) {
                 throw new IOException("UNSUPPORTED_LAYOUT");

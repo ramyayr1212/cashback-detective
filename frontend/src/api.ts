@@ -5,6 +5,11 @@ import type {
 
 const ROOT = '/api/v1';
 const messages: Record<string, string> = {
+  DEMO_RESTRICTION: 'This synthetic workspace allows only the bundled demonstration activities.',
+  DEMO_CAPACITY: 'The synthetic demo is at capacity. Try again later.',
+  RATE_LIMITED: 'Too many attempts. Wait one minute and try again.',
+  REQUEST_TOO_LARGE: 'The request is larger than the allowed limit.',
+  INVALID_NEW_PASSWORD: 'Use a different password of at least 16 characters and at most 72 UTF-8 bytes.',
   AUTH_REQUIRED: 'Your session has ended. Sign in again to continue.',
   INVALID_LOGIN: 'The login or password is incorrect.',
   ACCESS_DENIED: 'Your session or permissions do not allow this action. Refresh and try again.',
@@ -107,6 +112,11 @@ class Client {
     }
   }
 
+  async changePassword(currentPassword: string, newPassword: string) {
+    await this.write<void>('/session/password', 'PUT', { currentPassword, newPassword });
+    this.expire();
+  }
+
   async downloadReport(run: string, format: 'PDF' | 'CSV') {
     const query = new URLSearchParams({ runId: run, format });
     const response = await this.fetchResponse('/reports/reconciliation?' + query, {});
@@ -203,6 +213,12 @@ export async function list<T>(path: string, signal?: AbortSignal): Promise<T[]> 
 }
 
 export const api = {
+  startDemo: () => client.write<{ cardId: string }>('/demo/start', 'POST'),
+  resetDemo: () => client.write<{ cardId: string }>('/demo/reset', 'POST'),
+  demoImport: () => client.write<Statement>('/demo/import', 'POST'),
+  confirmDemoImport: () => client.write<Statement>('/demo/confirm', 'POST'),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    client.changePassword(currentPassword, newPassword),
   schedule: (card: string, signal?: AbortSignal) => client.get<AutomationSchedule>(`/cards/${card}/schedule`, signal),
   saveSchedule: (card: string, input: ScheduleInput) => client.write<AutomationSchedule>(`/cards/${card}/schedule`, 'PUT', input),
   cards: (signal?: AbortSignal) => list<Card>('/cards', signal),

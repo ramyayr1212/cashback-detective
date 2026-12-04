@@ -6,7 +6,7 @@ export type Subject = 'CASHBACK' | 'REFUND';
 export type LinkType = Subject | 'PURCHASE_ADJUSTMENT' | 'EXCLUDED';
 export type Money = string;
 export type Page<T> = { items: T[]; nextCursor: string | null };
-export type Session = { authenticated: boolean; csrfToken: string; csrfHeader: string; canCurate?: boolean };
+export type Session = { authenticated: boolean; csrfToken: string; csrfHeader: string; canCurate?: boolean; syntheticDemo?: boolean };
 export type Card = { id: string; productKey: Product; nickname: string; lastFour: string | null; currency: 'INR' };
 export type Entry = {
   postedOn: string; purchaseOn: string | null; description: string; signedAmount: Money; kind: Kind;

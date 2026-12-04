@@ -34,6 +34,14 @@
         <dependency><groupId>org.springframework.security</groupId><artifactId>spring-security-test</artifactId><scope>test</scope></dependency>
     </dependencies>
     <build>
+        <resources>
+            <resource><directory>src/main/resources</directory></resource>
+            <resource>
+                <directory>fixtures/synthetic/reconciliation</directory>
+                <targetPath>synthetic-demo</targetPath>
+                <includes><include>statement.csv</include><include>policy.json</include></includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
         </plugins>

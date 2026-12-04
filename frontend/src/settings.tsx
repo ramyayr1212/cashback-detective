@@ -161,11 +161,36 @@ export function Settings({ cards, refresh, onSelect, onLogout }: {
             <button type="button" className="button secondary" onClick={cancelDeletion}>Cancel</button></div></form>}
       </div>)}</div>
     </Panel>
+    <ChangePassword />
     <Panel title="Privacy and local account" action={<LockKeyhole size={21} aria-hidden />}>
       <ul className="reason-list"><li>Use synthetic documents in demos and development.</li><li>Uploaded originals are removed after processing. Confirmed data stays in the local database.</li>
-        <li>Card deletion requires the current password. Account-level deletion and password changes are unavailable in this milestone.</li></ul>
+        <li>Card deletion requires the current password. Whole-account deletion is unavailable.</li></ul>
       <ErrorNotice error={action.error} />
       <button className="button secondary" disabled={action.busy} onClick={() => void action.run(onLogout)}>Sign out of this session</button>
     </Panel>
   </>;
+}
+
+
+function ChangePassword() {
+  const action = useAction();
+  return <Panel title="Change password" subtitle="Save a new password to end all existing sessions.">
+    <form className="form-stack" onSubmit={event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      void action.run(async () => {
+        await api.changePassword(String(data.get('current')), String(data.get('replacement')));
+        form.reset();
+      });
+    }}>
+      <div className="form-grid">
+        <Field label="Current account password"><input name="current" type="password" autoComplete="current-password" required maxLength={72} /></Field>
+        <Field label="New account password" hint="Use at least 16 characters."><input name="replacement" type="password"
+          autoComplete="new-password" required minLength={16} maxLength={72} /></Field>
+      </div>
+      <ErrorNotice error={action.error} />
+      <div><button className="button secondary" disabled={action.busy}>Change password</button></div>
+    </form>
+  </Panel>;
 }

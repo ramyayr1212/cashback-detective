@@ -15,7 +15,9 @@ const viteUrl = 'http://127.0.0.1:' + vitePort;
 
 export default defineConfig({
   testDir: './tests',
-  testIgnore: packagedUrl ? undefined : '**/packaged.spec.ts',
+  testMatch: process.env.CASHBACK_SYNTHETIC_DEMO_TEST === '1' ? '**/synthetic-demo.spec.ts' : '**/*.spec.ts',
+  testIgnore: process.env.CASHBACK_SYNTHETIC_DEMO_TEST === '1' ? undefined :
+    packagedUrl ? '**/synthetic-demo.spec.ts' : ['**/packaged.spec.ts', '**/synthetic-demo.spec.ts'],
   fullyParallel: false,
   workers: 1,
   timeout: 45_000,

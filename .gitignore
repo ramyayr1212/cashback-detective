@@ -21,6 +21,7 @@ exports/
 reports/
 private/
 local-data/
+/demo-data/
 /evidence/screenshots/*
 !/evidence/screenshots/.gitkeep
 *.pdf

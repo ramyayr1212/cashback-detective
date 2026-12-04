@@ -10,7 +10,7 @@ const kindLabel: Record<Kind, string> = { PURCHASE: 'Purchase', CASHBACK_CREDIT:
   REVERSAL: 'Reversal', OTHER: 'Other' };
 const stateLabel = { QUEUED: 'Processing', PREVIEW: 'Ready to review', FAILED: 'Import failed', CONFIRMED: 'Confirmed' };
 
-export function Statements({ card }: { card?: Card }) {
+export function Statements({ card, syntheticDemo }: { card?: Card; syntheticDemo?: boolean }) {
   const source = useLoad(card?.id ?? 'none', signal => card ? api.statements(card.id, signal) : Promise.resolve([]));
   const upload = useAction();
   const [progress, setProgress] = useState(0);
@@ -33,7 +33,10 @@ export function Statements({ card }: { card?: Card }) {
       <a className="button secondary" href="#/ledger">Transaction ledger<ArrowRight size={16} aria-hidden /></a>
     </PageHeader>
     {!card ? <CardRequired /> : <>
-      <Panel title="Import a statement" subtitle={card.nickname}>
+      {syntheticDemo ? <Panel title="Synthetic statement import">
+        <p>Open the demo to review a bundled statement. Personal uploads are disabled.</p>
+        <a className="button secondary" href="#/demo">Open demo import</a>
+      </Panel> : <Panel title="Import a statement" subtitle={card.nickname}>
         <form className="form-stack" onSubmit={event => { event.preventDefault(); submit(event.currentTarget); }}>
           <div className="drop-area"><span className="empty-icon"><FileUp size={22} aria-hidden /></span>
             <Field label="Statement file" hint="Text PDF, UTF-8 CSV or XLSX. Up to 10 MB and 1,000 rows. Scans and encrypted PDFs are unsupported.">
@@ -50,10 +53,10 @@ export function Statements({ card }: { card?: Card }) {
           <ErrorNotice error={upload.error} /><Notice>{upload.notice}</Notice>
           <div><button className="button primary" disabled={upload.busy}><Upload size={17} aria-hidden />{upload.busy ? 'Uploading…' : 'Upload statement'}</button></div>
         </form>
-      </Panel>
+      </Panel>}
       <Panel title="Import history" subtitle="Statement coverage and review status">
         <ErrorNotice error={source.error} retry={source.reload} />{source.loading && <Loading />}
-        {source.data?.length === 0 && <Empty title="No statements yet">Upload a supported file to start.</Empty>}
+        {source.data?.length === 0 && <Empty title="No statements yet">{syntheticDemo ? 'Preview the bundled statement to practise an import.' : 'Upload a supported file to start.'}</Empty>}
         {source.data?.length ? <ul className="record-list">{[...source.data].sort((a,b) => (b.startDate ?? '').localeCompare(a.startDate ?? '')).map(item =>
           <li key={item.id}><span className="record-icon"><FileCheck2 size={19} aria-hidden /></span><div><strong>{item.format} statement</strong>
             <p>{item.startDate ? readableDate(item.startDate) : 'Period not supplied'} · {item.rowCount} rows</p></div>
@@ -92,7 +95,7 @@ function EntryForm({ entry, reason = false, preserveReference = false, busy, onS
   </form>;
 }
 
-export function StatementReview({ id }: { id: string }) {
+export function StatementReview({ id, syntheticDemo }: { id: string; syntheticDemo?: boolean }) {
   const source = useLoad(id, async signal => {
     const statement = await api.statement(id, signal);
     return { statement, rows: statement.state === 'QUEUED' ? [] : await api.rows(id, signal) };
@@ -121,7 +124,11 @@ export function StatementReview({ id }: { id: string }) {
         {statement.warning && <div className="error-notice" role="alert">{statement.warning === 'INVALID_OR_UNSUPPORTED_STATEMENT'
           ? 'The file could not be parsed. Check the supported layout in Statements.' : explain(statement.warning)}</div>}
         {statement.state === 'CONFIRMED' && <Notice>Import confirmed. {statement.coverageComplete ? 'Complete coverage was asserted.' : 'Complete coverage was not asserted.'}</Notice>}
-        {statement.state === 'PREVIEW' && <form className="form-stack" onSubmit={event => {
+        {statement.state === 'PREVIEW' && syntheticDemo && <button type="button" className="button primary"
+          disabled={action.busy} onClick={() => void action.run(async () => {
+            await api.confirmDemoImport(); source.reload();
+          })}>Confirm bundled import</button>}
+        {statement.state === 'PREVIEW' && !syntheticDemo && <form className="form-stack" onSubmit={event => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
           void action.run(async () => {
@@ -142,9 +149,9 @@ export function StatementReview({ id }: { id: string }) {
           <div className="review-line"><div><strong>{row.entry?.description ?? 'Unresolved row'}</strong><p>{row.locator} · {row.entry ? kindLabel[row.entry.kind] : 'Check source values'}
             {row.excluded ? ' · Excluded' : ''}</p></div>
           <span className="numeric">{money(row.entry?.signedAmount)}</span>
-          {statement.state === 'PREVIEW' && <button className="button subtle" onClick={() => setEditing(editing === row.id ? '' : row.id)}>
+          {!syntheticDemo && statement.state === 'PREVIEW' && <button className="button subtle" onClick={() => setEditing(editing === row.id ? '' : row.id)}>
             {editing === row.id ? 'Close row' : 'Review row'}</button>}</div>
-          {statement.state === 'PREVIEW' && editing === row.id && <div className="review-editor">
+          {!syntheticDemo && statement.state === 'PREVIEW' && editing === row.id && <div className="review-editor">
             <EntryForm entry={row.entry} busy={action.busy} onSave={entry => void action.run(async () => {
               await api.review(id, row.id, statement.revision, entry, false); setEditing(''); source.reload();
             })} />
@@ -159,7 +166,7 @@ export function StatementReview({ id }: { id: string }) {
         {onlyReview && pendingRows.length === 0 && <Empty title="No unresolved rows" />}
         </div>
       </Panel>}
-      {statement.state !== 'QUEUED' && <DeleteStatement statement={statement} />}
+      {!syntheticDemo && statement.state !== 'QUEUED' && <DeleteStatement statement={statement} />}
     </>}
   </>;
 }
@@ -208,7 +215,7 @@ function Classification({ card, tx }: { card: Card; tx: Transaction }) {
   </form>;
 }
 
-export function Ledger({ card }: { card?: Card }) {
+export function Ledger({ card, readOnly }: { card?: Card; readOnly?: boolean }) {
   const source = useLoad(card?.id ?? 'none', signal => card ? api.transactions(card.id, signal) : Promise.resolve([]));
   const action = useAction();
   const [selected, setSelected] = useState('');
@@ -222,8 +229,8 @@ export function Ledger({ card }: { card?: Card }) {
       <div className="record-list">{source.data?.map(tx => <div className="review-row" key={tx.id}>
         <div className="review-line"><div><strong>{tx.entry.description}</strong><p>{readableDate(tx.entry.postedOn)} · {kindLabel[tx.entry.kind]} · revision {tx.revision}</p></div>
           <span className="numeric">{money(tx.entry.signedAmount)}</span>
-          <button className="button subtle" onClick={() => setSelected(selected === tx.id ? '' : tx.id)}>{selected === tx.id ? 'Close entry' : 'Review entry'}</button></div>
-        {selected === tx.id && <div className="review-editor" key={tx.revision}>
+          {!readOnly && <button className="button subtle" onClick={() => setSelected(selected === tx.id ? '' : tx.id)}>{selected === tx.id ? 'Close entry' : 'Review entry'}</button>}</div>
+        {!readOnly && selected === tx.id && <div className="review-editor" key={tx.revision}>
           <EntryForm entry={tx.entry} reason preserveReference busy={action.busy} onSave={(entry, reason) => void action.run(async () => {
             await api.correction(tx.id, tx.revision, entry, reason); source.reload(); action.setNotice('Correction saved.');
           })} />

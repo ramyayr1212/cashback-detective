@@ -116,7 +116,7 @@ function CreditReview({ result, credit, refresh }: { result: Result; credit: Cre
   </form>;
 }
 
-export function ResultDetail({ id, cards }: { id: string; cards: Card[] }) {
+export function ResultDetail({ id, cards, readOnly }: { id: string; cards: Card[]; readOnly?: boolean }) {
   const source = useLoad(id, signal => api.result(id, signal));
   const result = source.data;
   if (!result) return <><BackLink to="#/discrepancies">Findings</BackLink>
@@ -169,7 +169,7 @@ export function ResultDetail({ id, cards }: { id: string; cards: Card[] }) {
     {result.reviewCandidates.length > 0 && <Panel title="Credits needing review" subtitle="Check external evidence before linking a credit to this finding.">
       {result.reviewCandidates.map(credit => <details key={credit.transactionId} className="review-candidate">
         <summary>{money(credit.amount)} posted {readableDate(credit.postedOn)}</summary><p className="evidence-id">Source row {credit.sourceRowId}</p>
-        <CreditReview result={result} credit={credit} refresh={source.reload} /></details>)}
+        {!readOnly && <CreditReview result={result} credit={credit} refresh={source.reload} />}</details>)}
     </Panel>}
   </>;
 }
@@ -202,7 +202,7 @@ function RefundForm({ card, purchases, view, onDone }: { card: Card; purchases: 
   </form>;
 }
 
-export function Refunds({ card }: { card?: Card }) {
+export function Refunds({ card, readOnly }: { card?: Card; readOnly?: boolean }) {
   const source = useLoad(card?.id ?? 'none', async signal => card ? {
     views: await api.refunds(card.id, signal), purchases: (await api.transactions(card.id, signal)).filter(item => item.entry.kind === 'PURCHASE'),
   } : null);
@@ -216,7 +216,7 @@ export function Refunds({ card }: { card?: Card }) {
   const posted = views.reduce((sum, item) => sum + cents(item.latestResult?.creditedAmount ?? '0.00'), 0n);
   return <>
     <PageHeader title="Refund tracker" description="Record expected refunds, verify posted credits and review potential delays.">
-      {available.length > 0 && <button className="button primary" onClick={() => setAdd(!add)}>{add ? 'Close form' : 'Record expected refund'}</button>}
+      {!readOnly && available.length > 0 && <button className="button primary" onClick={() => setAdd(!add)}>{add ? 'Close form' : 'Record expected refund'}</button>}
     </PageHeader>
     <ErrorNotice error={source.error} retry={source.reload} /><Notice>{notice}</Notice>{source.loading && <Loading />}
     {source.data && <>
@@ -226,7 +226,7 @@ export function Refunds({ card }: { card?: Card }) {
         <Stat label="Potential delays" value={String(views.filter(item => item.latestResult?.status === 'POTENTIAL_DISCREPANCY' &&
           item.latestResult.difference && cents(item.latestResult.difference) > 0n).length)} hint="Cases with an evidenced shortfall" icon={<ShieldCheck size={19} aria-hidden />} />
       </div>
-      {add && <Panel title="Expected refund"><RefundForm card={card} purchases={available} onDone={() => {
+      {!readOnly && add && <Panel title="Expected refund"><RefundForm card={card} purchases={available} onDone={() => {
         setAdd(false); source.reload(); setNotice('Refund recorded. Reconcile the original purchase cycle to calculate its status.');
       }} /></Panel>}
       <Panel title="Refund cases" subtitle={card.nickname}>
@@ -241,8 +241,8 @@ export function Refunds({ card }: { card?: Card }) {
               {result ? <StatusBadge status={result.status} /> : <span className="tag">Awaiting reconciliation</span>}</div>
             <div className="button-row">{result && <a className="inline-link" href={'#/results/' + result.id}>
               {result.reviewCandidates.length ? 'Review candidate credits' : 'View refund evidence'}<ArrowRight size={15} aria-hidden /></a>}
-              <button className="button subtle" onClick={() => setEdit(edit === value.id ? '' : value.id)}>{edit === value.id ? 'Close edit' : 'Edit expectation'}</button></div>
-            {edit === value.id && <div className="review-editor"><RefundForm card={card} purchases={[]} view={view} onDone={() => {
+              {!readOnly && <button className="button subtle" onClick={() => setEdit(edit === value.id ? '' : value.id)}>{edit === value.id ? 'Close edit' : 'Edit expectation'}</button>}</div>
+            {!readOnly && edit === value.id && <div className="review-editor"><RefundForm card={card} purchases={[]} view={view} onDone={() => {
               setEdit(''); source.reload(); setNotice('Expectation updated. Rerun the original purchase cycle.');
             }} /></div>}
           </div>;

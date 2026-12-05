@@ -1,2 +1,14 @@
-FROM postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+FROM postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9 AS postgres-runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        libssl3t64=3.5.10-1~deb13u1 \
+        openssl=3.5.10-1~deb13u1 \
+        openssl-provider-legacy=3.5.10-1~deb13u1 \
+        libzstd1=1.5.7+dfsg-1+deb13u1 \
+        login.defs=1:4.17.4-2+deb13u1 \
+        passwd=1:4.17.4-2+deb13u1 \
+        zstd=1.5.7+dfsg-1+deb13u1 \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM postgres-runtime
 COPY --chmod=0644 deploy/init-demo-db.sh /docker-entrypoint-initdb.d/10-create-demo-role.sh

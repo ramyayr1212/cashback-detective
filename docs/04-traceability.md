@@ -182,3 +182,7 @@ N05 remains partial overall, with the CI acceptance item now verified. [Hosted r
 | N06 | Fully verified in the local synthetic scope | The immutable v1.0.0 release passed independent tag, asset, checksums, source archive, JAR and tagged instruction verification. Synthetic restrictions remain unchanged. |
 
 Baseline coverage is unchanged. See the [quality and security verification record](08-automation.md#milestone-82--quality-security-and-release-integrity-preparation).
+
+### Milestone 8.2 focused remediation review
+
+N01, N02 and N05 remain partial. The proposed synthetic PostgreSQL 17.12 image uses published Trixie security fixes without a PostgreSQL or distro upgrade. The frozen Linux arm64 scan moved from 456 to 413 findings and from 122 to 114 blockers. A disposable existing data volume, isolated Compose deployment and 153 local backend and browser tests passed. There is no compatible public Spring 6.2 patch for the four tracked advisories. Security gates remain separate from functional results and the immutable release stayed unchanged. See the [assessment and publication decision](08-automation.md#focused-security-assessment-and-remediation).

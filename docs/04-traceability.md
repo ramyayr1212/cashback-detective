@@ -186,3 +186,7 @@ Baseline coverage is unchanged. See the [quality and security verification recor
 ### Milestone 8.2 focused remediation review
 
 N01, N02 and N05 remain partial. The proposed synthetic PostgreSQL 17.12 image uses published Trixie security fixes without a PostgreSQL or distro upgrade. The frozen Linux arm64 scan moved from 456 to 413 findings and from 122 to 114 blockers. A disposable existing data volume, isolated Compose deployment and 153 local backend and browser tests passed. There is no compatible public Spring 6.2 patch for the four tracked advisories. Security gates remain separate from functional results and the immutable release stayed unchanged. See the [assessment and publication decision](08-automation.md#focused-security-assessment-and-remediation).
+
+### Milestone 8.2 hosted verification complete
+
+N05 remains partial overall. On [GitHub Actions run 47459881417](https://github.com/ramyayr1212/cashback-detective/actions/runs/47459881417) the targeted same-commit package rerun passed 90 backend and 63 browser tests. The source policy and patched Compose smoke passed. The Java dependency and container vulnerability gates completed and failed on their actual blockers. N01 and N02 remain partial for security and real-data hosting. N06 remains verified within the synthetic scope, and an independent unauthenticated release verification confirmed the immutable v1.0.0 assets. See [functional and security verification](08-automation.md#milestone-82-hosted-verification-and-closure).

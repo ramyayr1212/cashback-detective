@@ -110,7 +110,7 @@ Milestone 8.1 is complete. CI coverage remains synthetic. Native Safari, Windows
 
 ## Milestone 8.2 | Quality, security and release integrity preparation
 
-The proposed CI changes reuse the backend package and browser matrix. The first Linux hosted execution of these new gates awaits approval. The successful Milestone 8.1 run and the two earlier failed runs remain the hosted evidence for the current public workflow.
+The published CI changes reuse the backend package and browser matrix. Hosted functional verification passed. The two vulnerability gates failed with the observed findings below. The Milestone 8.1 results remain available as separate evidence.
 
 ### Automated gates and approval
 
@@ -208,6 +208,41 @@ The final seven-package image passed the original **90 backend tests and 63 pack
 
 A disposable volume was initialized with the baseline image using a fresh admin secret and restricted application role. The patched image reattached the same volume, retained its test row, authenticated the same role and reported PostgreSQL 17.12 with no published port. The persistent local competition database was left untouched. The first persistence harness attempt used an obsolete local image ID. The rerun rebuilt the baseline from its unchanged pinned Dockerfile and passed. The final regression, scan and persistence logs are retained privately.
 
-The public release tag still peels to `9adf812e1ee59c62d2a4a7778138461d9ba05f25`. GitHub's three asset sizes and digests match the prior full independent downloads. The public branch and assets were not changed. The complete proposed workflow still needs an approved hosted run.
+The public release tag still peels to `9adf812e1ee59c62d2a4a7778138461d9ba05f25`. GitHub's three asset sizes and digests match the prior full independent downloads. The public branch and assets were not changed. The approved workflow was published and verified as recorded below.
 
 **Recommendation.** Approve the corrected automation and same-distro package pins if a visibly failing audit is acceptable. The dependency and Docker audit jobs are expected to fail while their residual findings reproduce. The functional CI jobs are distinct and should still run. For a branch required to be green, hold publication until an approved maintainable dependency and image remediation is available. Do not expand the verification claim to hosted or real-data use. The existing v1.0.0 local synthetic demonstration remains the competition release.
+
+### Milestone 8.2 hosted verification and closure
+
+The user approved publication of `2c711205ba497190a6d01a2f36a0d8199ec9f9ee` for the synthetic competition scope and accepted that unchanged blocking findings could fail audit jobs. The approved commit was published as a normal fast-forward of `main` only. The immutable v1.0.0 tag and assets stayed at the approved release.
+
+[Run 47459881417](https://github.com/ramyayr1212/cashback-detective/actions/runs/47459881417) started on December 5, 2026. [Attempt 1](https://github.com/ramyayr1212/cashback-detective/actions/runs/47459881417/attempts/1) took **2m 06s**. Source checks passed and Docker smoke passed, with the image scan failing on blocking findings. The package job passed frontend checks and exhausted the three bounded Maven Central ZIP download attempts before tests. The browser matrix and dependency job were skipped by their dependency. No backend or browser tests ran in attempt 1. Neither the logs nor this review established the HTTP status behind that download failure.
+
+The package job and its dependents were rerun once on the same commit, preserving the source and Docker jobs from attempt 1. [Attempt 2](https://github.com/ramyayr1212/cashback-detective/actions/runs/47459881417/attempts/2) took **4m 31s**. The following durations include setup and cleanup in each job.
+
+| Job | Duration | Result |
+| --- | ---: | --- |
+| Source and configuration quality | 19s | Passed in attempt 1 and retained. Source policy checked 127 files, exact Maven Wrapper checksum/version and npm lock pins, normalized Compose policy and Actionlint. |
+| Frontend and backend package | 1m 09s | Passed on retry. TypeScript, lint, frontend production build, 90 PostgreSQL-backed tests, JAR integrity and transfer passed. The first package attempt stopped before tests after 48s. |
+| Packaged Chromium | 1m 43s | Passed 20 ordinary and 1 synthetic test. |
+| Packaged Firefox | 1m 50s | Passed 20 ordinary and 1 synthetic test. |
+| Packaged WebKit | 3m 15s | Passed 20 ordinary and 1 synthetic test. |
+| Synthetic Docker release | 1m 40s | The patched build and smoke check passed. The image scan failed on blocking findings, retained from attempt 1. |
+| Resolved dependency vulnerabilities | 39s | The scanner completed and the gate failed on blocking Java findings. npm returned zero. |
+
+**Functional verification: 153 hosted tests passed, 0 failed, 0 skipped in the completed backend and browser jobs.** All three browsers checked the synthetic ₹1,768.00 potential cashback discrepancy. The hosted backend and browser harness uses the pinned PostgreSQL 17.12 base for disposable test databases. The independent hosted Compose smoke exercised the patched image. The local 153-test matrix additionally used the patched runtime and the disposable persistence rehearsal passed.
+
+**Security verification: both vulnerability audit jobs failed on real blocking findings.** Neither scan was unavailable. On Ubuntu 24.04 x64 the Docker build installed all seven exact Debian security versions and the runtime remained healthy, synthetic-only and isolated on loopback. Trivy fetched the public advisory databases on the hosted runner. The hosted app, PostgreSQL, Java and npm counts matched the respective controlled local arm64 results. No count difference was observed, and the hosted logs do not establish byte-identical database snapshots across the two environments.
+
+| Scan | Hosted matches | Blocking |
+| --- | ---: | ---: |
+| Packaged Java | 3 | 1 |
+| npm lockfile | 0 | 0 |
+| App image | 158 | 1 |
+| Patched PostgreSQL image | 413 | 114 |
+
+The PostgreSQL counts remain **456 → 413** and **122 → 114** in the controlled local comparison. The hosted results independently matched the patched counts. CVE-2026-47890, rated Critical from Trivy's GitHub feed and Low by Spring, remains blocking. The other Spring advisories and PostgreSQL residual findings remain open as described above and in the [PostgreSQL inventory](08-postgres-findings.md). Mitigations remain the patched Trixie layer, private database, synthetic-only loopback and review of future upstream fixes. The workflow's overall **failure** reflects the retained and observed audit blockers.
+
+Separately from GitHub Actions, ran the approved release script unauthenticated. It downloaded the three public v1.0.0 assets, confirmed exact approved SHA-256 values, the annotated tag target, 119 source files, executable JAR and tagged setup instructions. The script did not run as a hosted job. No release mutation, paid service, policy relaxation or public deployment was performed.
+
+Milestone 8.2 automation verification is complete for the synthetic scope. Security gates remain open and this does not establish production security readiness. This verification receipt remains local pending approval for any future publication.

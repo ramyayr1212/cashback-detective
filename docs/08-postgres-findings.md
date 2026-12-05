@@ -229,3 +229,7 @@ The advisory status and fixed version are the source data Trivy reported. The st
 | TEMP-0517018-A83CE6 | sysvinit-utils (3.14-4, O) | LOW (debian) | debian, affected, — | — |
 | TEMP-0628843-DBAD28 | login.defs, passwd (1:4.17.4-2, T) | LOW (debian) | debian, affected, — | — |
 | TEMP-0841856-B18BAF | bash (5.2.37-2+b10, T) | LOW (debian) | debian, affected, — | — |
+
+## Hosted confirmation
+
+The [December 5 GitHub Actions run](https://github.com/ramyayr1212/cashback-detective/actions/runs/47459881417) built the reviewed PostgreSQL 17.12 Trixie image on Ubuntu 24.04 x64 with the same base digest and all seven precise Debian package updates. The smoke check passed. Trivy then completed and reported **413 distinct PostgreSQL matches, 114 blocking**. Those include two Critical, 90 High and 22 Unknown matches. The counts match the controlled local arm64 result. The hosted runner downloaded vulnerability data during the job. The local reduction from 456 to 413 matches and 122 to 114 blocking matches is measured with a frozen database. GitHub did not run a fresh baseline comparison, and the count agreement does not establish identical per-package or database inventories. The image audit failed, retaining the findings and existing severity gate.

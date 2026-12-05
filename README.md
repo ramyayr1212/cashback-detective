@@ -8,7 +8,7 @@ Cashback Detective checks imported credit card statements for potential missing 
 
 ## Project status
 
-The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is due January 2, 2027. Milestone 7.1 verified release packaging and loopback deployment for the synthetic competition scope. See the [Stage 6 completion report](docs/06-review-completion.md) for verified features, remaining risks and the Stage 7 checklist. Hosted deployment and real financial-data use remain gated.
+The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is due January 2, 2027. The eight development stages are complete for the supported synthetic demonstration. The [Stage 8 completion report](docs/08-automation-completion.md) summarizes the lifecycle, release evidence and open risks. The public repository distributes a runnable local demo. Public application hosting and real financial-data use remain outside the verified scope.
 
 - [Stage 1 brief, Mac audit and recommended stack](docs/01-understand.md)
 - [Stage 2 roadmap and release plan](docs/02-plan.md)
@@ -24,7 +24,7 @@ The Codex 1-Month Build Challenge workshop began December 3, 2026. Submission is
 
 ## Docker competition release
 
-See the [v1.0.0 release notes and judge walkthrough](docs/07-release-notes.md) for the synthetic release scope, downloads and demonstration steps.
+Download the immutable [v1.0.0 competition release](https://github.com/ramyayr1212/cashback-detective/releases/tag/v1.0.0) and follow the [tagged judge walkthrough](https://github.com/ramyayr1212/cashback-detective/blob/v1.0.0/docs/07-release-notes.md). The newer main branch adds CI checks and Debian security updates to the synthetic PostgreSQL image. The v1.0.0 assets retain the original image configuration and approved checksums.
 
 Install Docker Engine with Compose v2 or Docker Desktop, Git and OpenSSL. The container build supplies Java and Node.js. From the repository root:
 
@@ -80,7 +80,7 @@ For PostgreSQL-backed backend tests, start the separate development database wit
 
 ## Continuous integration
 
-See the [CI workflow and verification guide](docs/08-automation.md) for the locked frontend, disposable PostgreSQL, packaged browser matrix and synthetic Compose checks. The [verified GitHub-hosted run](https://github.com/ramyayr1212/cashback-detective/actions/runs/47387270826) passed 153 backend and packaged browser tests on Ubuntu. CI uses synthetic data.
+See the [CI workflow and verification guide](docs/08-automation.md) for the locked frontend, disposable PostgreSQL, packaged browser matrix and synthetic Compose checks. The [latest hosted run](https://github.com/ramyayr1212/cashback-detective/actions/runs/47459881417) completed **153 functional tests with zero failures and zero skips**. Its overall conclusion was **failure** because the Java dependency and Docker image vulnerability gates found blockers. The CI uses synthetic data. See the [closure report](docs/08-automation-completion.md#security-and-production-readiness) for the findings and limitations.
 
 ## Architecture and limitations
 

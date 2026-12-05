@@ -190,3 +190,13 @@ N01, N02 and N05 remain partial. The proposed synthetic PostgreSQL 17.12 image u
 ### Milestone 8.2 hosted verification complete
 
 N05 remains partial overall. On [GitHub Actions run 47459881417](https://github.com/ramyayr1212/cashback-detective/actions/runs/47459881417) the targeted same-commit package rerun passed 90 backend and 63 browser tests. The source policy and patched Compose smoke passed. The Java dependency and container vulnerability gates completed and failed on their actual blockers. N01 and N02 remain partial for security and real-data hosting. N06 remains verified within the synthetic scope, and an independent unauthenticated release verification confirmed the immutable v1.0.0 assets. See [functional and security verification](08-automation.md#milestone-82-hosted-verification-and-closure).
+
+## Stage 8.3 final automation closure
+
+| Classification | Requirements | Final verification boundary |
+| --- | --- | --- |
+| Fully verified in the local synthetic scope | F02, F05–F10, N03, N06 | Existing synthetic workflows, including cashback and refund reconciliation, filter evidence, reports, scheduled work and reset, verified in local and hosted functional suites. The downloadable release remains independently verifiable. |
+| Partially implemented | F04, N01, N02, N04, N05 | Documented calculation, privacy, parser, accessibility and operational gaps remain open. N05's CI and integrity checks are verified. Two latest hosted vulnerability gates correctly fail on unresolved findings. |
+| Blocked by external verification | F01, F03 | Verified real issuer formats and effective-dated terms remain necessary. |
+
+Final baseline coverage is **9 fully verified, 5 partial and 2 externally blocked**. The latest hosted run has 153 functional passes and two failed vulnerability gates. Closure verified unchanged GitHub deliverables and reused the completed tests and full asset downloads. See the [Stage 8 completion report](08-automation-completion.md).
